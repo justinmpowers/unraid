@@ -1,6 +1,6 @@
 services:
   jenkins:
-    image: jenkins/jenkins:2.592
+    image: jenkins/jenkins:2.593
     container_name: jenkins
     restart: always
     ports:
