@@ -242,7 +242,7 @@ services:
     # Django1982 fork: actively maintained (Ankermgmt upstream is idle since Jan 2024,
     # anselor/ankerctl since Nov 2024). Runs as uid/gid 1000 via gosu; the appdata
     # config dir must be owned by 1000:1000 (entrypoint only chowns /captures and /logs).
-    image: ghcr.io/django1982/ankermake-m5-protocol:1.11.1
+    image: ghcr.io/django1982/ankermake-m5-protocol:1.11.2
     container_name: ankerctl
     restart: unless-stopped
     # host networking is required for PPPP communication with the printer
