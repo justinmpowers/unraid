@@ -10,6 +10,7 @@ services:
     - HOST_CONTAINERNAME=Home-Assistant-Container
     volumes:
     - ${HOME_ASSISTANT_PATH}/Home-Assistant-Container:/config
+    - ${HOME_ASSISTANT_PATH}/Home-Assistant-Media:/media
     - /etc/localtime:/etc/localtime:ro
     ports:
     - 8123:8123
