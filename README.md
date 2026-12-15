@@ -40,6 +40,7 @@ services/
 │   └── zigbee2mqtt/     # Zigbee to MQTT bridge
 ├── media/               # Media management
 │   ├── immich/          # Photo and video management
+│   ├── patreon-dl/      # Scheduled Patreon downloader + web UI
 │   └── romm/            # Game library manager
 ├── monitoring/          # Observability stack
 │   ├── alertmanager/    # Routes Prometheus alerts to ntfy

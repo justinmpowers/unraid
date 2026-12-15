@@ -1,0 +1,96 @@
+# patreon-dl: scheduled Patreon downloader + web UI for browsing downloads.
+# Image: https://github.com/justinmpowers/patreon-dl-docker
+#
+# Before the first deploy, create ${APPDATA_PATH}/patreon-dl/main.conf on the
+# host (see README.md). It holds the Patreon session cookie and is never in git.
+
+x-patreon-dl: &patreon-dl
+  # Only :latest is published, so pin it by digest; Renovate bumps the digest.
+  image: ghcr.io/justinmpowers/patreon-dl-docker:latest@sha256:1aaaa9ff5f9eb0e9719b83917bf3611f549b4670a812cb02ae4298e98f4cc748
+  restart: unless-stopped
+  # The image defaults to uid 1000; run as nobody:users so downloads on the
+  # array share have normal Unraid ownership. HOME has no passwd entry for 99,
+  # so point it somewhere writable for patreon-dl/Deno caches.
+  user: ${PUID:-99}:${PGID:-100}
+  security_opt:
+  - no-new-privileges:true
+  cap_drop:
+  - ALL
+
+services:
+  patreon-dl-download:
+    <<: *patreon-dl
+    container_name: patreon-dl-download
+    environment:
+    - TZ=${TZ}
+    - HOME=/tmp
+    - MODE=download-cron
+    - CRON_SCHEDULE=${PATREON_DL_CRON_SCHEDULE:-0 12 * * *}
+    - RUN_ON_START=${PATREON_DL_RUN_ON_START:-1}
+    - LOG_LEVEL=${PATREON_DL_LOG_LEVEL:-info}
+    volumes:
+    - type: bind
+      source: ${APPDATA_PATH}/patreon-dl/main.conf
+      target: /config/main.conf
+      read_only: true
+      bind:
+        # Fail clearly if main.conf is missing instead of creating a directory.
+        create_host_path: false
+    - ${PATREON_DL_DATA_PATH}:/data
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+    # Downloader needs outbound internet only; no inbound routes.
+    networks:
+    - internal_net
+    labels:
+    - net.unraid.docker.icon=https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/patreon.png
+
+  patreon-dl-server:
+    <<: *patreon-dl
+    container_name: patreon-dl-server
+    environment:
+    - TZ=${TZ}
+    - HOME=/tmp
+    - MODE=server
+    - LOG_LEVEL=${PATREON_DL_LOG_LEVEL:-info}
+    volumes:
+    - ${PATREON_DL_DATA_PATH}:/data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.05'
+          memory: 64M
+    networks:
+    - internal_net
+    # The web UI has no login of its own: keep it behind Authentik and never
+    # publish a host port.
+    labels:
+    - traefik.enable=true
+    - traefik.docker.network=internal_net
+    - traefik.http.routers.patreon-dl.rule=Host(`patreon.${DOMAIN}`)
+    - traefik.http.routers.patreon-dl.entrypoints=web
+    - traefik.http.routers.patreon-dl.middlewares=crowdsec@file,authentik@file
+    - traefik.http.routers.patreon-dl-lan.rule=Host(`patreon.${DOMAIN}`)
+    - traefik.http.routers.patreon-dl-lan.entrypoints=websecure
+    - traefik.http.routers.patreon-dl-lan.service=patreon-dl
+    - traefik.http.routers.patreon-dl-lan.middlewares=crowdsec@file,authentik@file
+    - traefik.http.services.patreon-dl.loadbalancer.server.port=3000
+    - kuma.patreon-dl.http.name=Patreon DL
+    - kuma.patreon-dl.http.url=http://patreon-dl-server:3000
+    - kuma.patreon-dl.http.interval=60
+    - 'kuma.patreon-dl.http.tag_names=[{"name":"tag_media"}]'
+    - net.unraid.docker.icon=https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/patreon.png
+    - net.unraid.docker.webui=http://patreon.${DOMAIN}
+
+networks:
+  internal_net:
+    external: true
