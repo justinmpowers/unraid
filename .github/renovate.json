@@ -137,10 +137,11 @@
       "versioning": "regex:^(?<major>\\d{4})\\.(?<minor>\\d{2})\\.(?<patch>\\d{2})$"
     },
     {
-      "description": "Wiki.js 3 is a rewrite with no in-place upgrade from 2.x; stay on 2.x until a manual export/import migration is done",
+      "description": "Wiki.js 3 is a rewrite with no in-place upgrade from 2.x; keep the 2.x service on 2.x until the export/import migration is done. The side-by-side 3.x service is not matched and updates normally",
       "matchPackageNames": [
         "requarks/wiki"
       ],
+      "matchCurrentVersion": "/^2\\./",
       "allowedVersions": "<3"
     },
     {
