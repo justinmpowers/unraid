@@ -145,6 +145,13 @@
       "allowedVersions": "<3"
     },
     {
+      "description": "A Postgres major upgrade needs a dump/restore (or pg_upgrade) of the data directory, and the PGDATA paths are pinned to 18/main; keep every postgres image on 18 until an upgrade is done by hand",
+      "matchPackageNames": [
+        "postgres"
+      ],
+      "allowedVersions": "<19"
+    },
+    {
       "matchUpdateTypes": [
         "major"
       ],
