@@ -1,6 +1,6 @@
 services:
   portainer:
-    image: portainer/portainer-ee:3.2.0
+    image: portainer/portainer-ee:3.2.1
     container_name: portainer
     restart: unless-stopped
     environment:
