@@ -1,6 +1,6 @@
 services:
   manyfold:
-    image: manyfold3d/manyfold:0.154.4
+    image: manyfold3d/manyfold:0.156.0
     container_name: manyfold
     restart: unless-stopped
     depends_on:
