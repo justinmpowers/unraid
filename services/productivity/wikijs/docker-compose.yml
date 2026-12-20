@@ -77,7 +77,7 @@ services:
   # Wiki.js 3 runs side by side with 2.x until the export/import migration is
   # finished. It has its own database; 3.x cannot share one with 2.x.
   wikijs3:
-    image: requarks/wiki:3.9.0
+    image: requarks/wiki:3.10.2
     container_name: wikijs3
     restart: unless-stopped
     environment:
