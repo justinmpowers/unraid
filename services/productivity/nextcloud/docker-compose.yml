@@ -58,8 +58,10 @@ services:
     networks:
     - internal_net
     - db_net
+    - nextcloud_av_net
     depends_on:
     - nextcloud-postgres
+    - nextcloud-clamav
   nextcloud-postgres:
     image: postgres:18.7
     container_name: Nextcloud-PostGres
@@ -87,7 +89,46 @@ services:
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/postgresql-icon.png
     networks:
     - db_net
+  # Antivirus daemon for the Nextcloud "Antivirus for files" (files_antivirus) app.
+  # In Nextcloud: Mode = "ClamAV Daemon", Host = nextcloud-clamav, Port = 3310.
+  # Signatures persist in appdata so restarts don't trigger a full re-download.
+  # Full signature set needs ~1.5G RAM, and about double that briefly while
+  # freshclam reloads the database, hence the 3G limit.
+  nextcloud-clamav:
+    image: clamav/clamav:1.5.5
+    container_name: Nextcloud-ClamAV
+    restart: unless-stopped
+    environment:
+    - TZ=${TZ}
+    - HOST_OS=Unraid
+    - HOST_HOSTNAME=JP-Dell
+    - HOST_CONTAINERNAME=Nextcloud-ClamAV
+    volumes:
+    - ${APPDATA_PATH}/nextcloud/clamav:/var/lib/clamav
+    # The image ships its own clamdcheck.sh HEALTHCHECK; first start downloads
+    # signatures, so give it a long start period before failures count.
+    healthcheck:
+      test:
+      - CMD
+      - clamdcheck.sh
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 5m
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 3G
+        reservations:
+          cpus: '0.25'
+          memory: 1G
+    networks:
+    - nextcloud_av_net
 networks:
+  # Stack-local network so clamd (port 3310, no auth) is only reachable by Nextcloud.
+  nextcloud_av_net:
+    name: nextcloud_av_net
   internal_net:
     external: true
   db_net:
