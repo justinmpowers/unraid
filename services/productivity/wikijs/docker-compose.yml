@@ -1,6 +1,6 @@
 services:
   wikijs:
-    image: requarks/wiki:3.9.0
+    image: requarks/wiki:2.5.317
     container_name: wikijs
     restart: unless-stopped
     environment:
@@ -62,6 +62,92 @@ services:
       - type: bind
         source: ${APPDATA_PATH}/wikijs/postgres
         target: /var/lib/postgresql
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.15"
+          memory: 256M
+    labels:
+      - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/postgresql-icon.png
+    networks:
+      - db_net
+  # Wiki.js 3 runs side by side with 2.x until the export/import migration is
+  # finished. It has its own database; 3.x cannot share one with 2.x.
+  wikijs3:
+    image: requarks/wiki:3.10.2
+    container_name: wikijs3
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+      - HOST_OS=Unraid
+      - HOST_HOSTNAME=JP-Dell
+      - HOST_CONTAINERNAME=wikijs3
+      - DB_TYPE=postgres
+      - DB_HOST=wikijs3-postgres
+      - DB_PORT=5432
+      - DB_USER=${WIKIJS_DB_USER}
+      - DB_PASS=${WIKIJS_DB_PASSWORD}
+      - DB_NAME=wiki
+      # Seed the first administrator. Only read on the very first start.
+      - ADMIN_EMAIL=${WIKIJS3_ADMIN_EMAIL:?set WIKIJS3_ADMIN_EMAIL in the stack env}
+      - ADMIN_PASS=${WIKIJS3_ADMIN_PASS:?set WIKIJS3_ADMIN_PASS in the stack env}
+    volumes:
+      - ${APPDATA_PATH}/wikijs3/data:/wiki/data
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=internal_net
+      - traefik.http.routers.wikijs3.rule=Host(`wiki.${DOMAIN}`)
+      - traefik.http.routers.wikijs3.entrypoints=web
+      - traefik.http.routers.wikijs3.middlewares=crowdsec@file
+      - traefik.http.routers.wikijs3-lan.rule=Host(`wiki.${DOMAIN}`)
+      - traefik.http.routers.wikijs3-lan.entrypoints=websecure
+      - traefik.http.routers.wikijs3-lan.service=wikijs3
+      - traefik.http.routers.wikijs3-lan.middlewares=crowdsec@file
+      - traefik.http.services.wikijs3.loadbalancer.server.port=3000
+      - kuma.wikijs3.http.name=Wiki.js 3
+      - kuma.wikijs3.http.url=http://wikijs3:3000/_live
+      - kuma.wikijs3.http.interval=60
+      - 'kuma.wikijs3.http.tag_names=[{"name":"tag_productivity"},{"name":"tag_wiki"}]'
+      - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/wikijs-icon.png
+      - net.unraid.docker.webui=http://wiki.${DOMAIN}
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1536M
+        reservations:
+          cpus: "0.2"
+          memory: 512M
+    networks:
+      - internal_net
+      - db_net
+    depends_on:
+      wikijs3-postgres:
+        condition: service_healthy
+  wikijs3-postgres:
+    image: postgres:18.7
+    container_name: wikijs3-postgresql
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+      - HOST_OS=Unraid
+      - HOST_HOSTNAME=JP-Dell
+      - HOST_CONTAINERNAME=wikijs3-postgresql
+      - POSTGRES_DB=wiki
+      - POSTGRES_USER=${WIKIJS_DB_USER}
+      - POSTGRES_PASSWORD=${WIKIJS_DB_PASSWORD}
+    volumes:
+      - type: bind
+        source: ${APPDATA_PATH}/wikijs3/postgres
+        target: /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${WIKIJS_DB_USER} -d wiki"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     deploy:
       resources:
         limits:

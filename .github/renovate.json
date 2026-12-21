@@ -143,6 +143,21 @@
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-alpha(?<build>\\d+)$"
     },
     {
+      "description": "Wiki.js 3 is a rewrite with no in-place upgrade from 2.x; keep the 2.x service on 2.x until the export/import migration is done. The side-by-side 3.x service is not matched and updates normally",
+      "matchPackageNames": [
+        "requarks/wiki"
+      ],
+      "matchCurrentVersion": "/^2\\./",
+      "allowedVersions": "<3"
+    },
+    {
+      "description": "A Postgres major upgrade needs a dump/restore (or pg_upgrade) of the data directory, and the PGDATA paths are pinned to 18/main; keep every postgres image on 18 until an upgrade is done by hand",
+      "matchPackageNames": [
+        "postgres"
+      ],
+      "allowedVersions": "<19"
+    },
+    {
       "matchUpdateTypes": [
         "major"
       ],

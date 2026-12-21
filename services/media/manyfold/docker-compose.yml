@@ -1,6 +1,6 @@
 services:
   manyfold:
-    image: manyfold3d/manyfold:0.154.4
+    image: manyfold3d/manyfold:0.156.0
     container_name: manyfold
     restart: unless-stopped
     depends_on:
@@ -59,7 +59,7 @@ services:
     - net.unraid.docker.webui=http://manyfold.${DOMAIN}
 
   manyfold-postgres:
-    image: postgres:19
+    image: postgres:18.7
     container_name: manyfold-postgres
     restart: unless-stopped
     environment:
