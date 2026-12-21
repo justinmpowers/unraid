@@ -137,6 +137,12 @@
       "versioning": "regex:^(?<major>\\d{4})\\.(?<minor>\\d{2})\\.(?<patch>\\d{2})$"
     },
     {
+      "matchPackageNames": [
+        "ghcr.io/albertogeniola/amd64-meross_local_broker"
+      ],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-alpha(?<build>\\d+)$"
+    },
+    {
       "matchUpdateTypes": [
         "major"
       ],

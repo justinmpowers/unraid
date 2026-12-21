@@ -149,6 +149,89 @@ services:
     - 'kuma.wyoming_piper.port.tag_names=[{"name":"tag_iot"},{"name":"tag_smart-home"},{"name":"tag_voice"}]'
     networks:
     - iot_net
+  # Local replacement for the Meross cloud (MQTT + HTTP API). See README.md.
+  meross-local-broker:
+    image: ghcr.io/albertogeniola/amd64-meross_local_broker:0.0.1-alpha53
+    container_name: meross-local-broker
+    restart: unless-stopped
+    environment:
+    - TZ=${TZ}
+    - HOST_OS=Unraid
+    - HOST_HOSTNAME=JP-Dell
+    - HOST_CONTAINERNAME=meross-local-broker
+    # Opens the login-less web UI/admin API on container port 2003, which is
+    # reachable only over iot_net (Traefik + Authentik). Never publish 2003.
+    - expose_admin_api=true
+    - advertise=false
+    - debug_mode=false
+    volumes:
+    - ${HOME_ASSISTANT_PATH}/meross-local-broker:/data
+    configs:
+    - source: meross_addon_info
+      target: /tmp/.bashio/addons.self.info.cache
+    - source: meross_lan_api
+      target: /etc/nginx/includes/lan-api.conf
+    - source: meross_lan_api_init
+      target: /etc/cont-init.d/70-lan-api.sh
+      mode: 0555
+    ports:
+    # MQTT over TLS, used by the Meross devices
+    - 2001:2001
+    # Device/app API only (/v1), used by the pairing app
+    - 2003:2013
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+    labels:
+    - traefik.enable=true
+    - traefik.docker.network=iot_net
+    - traefik.http.routers.meross.rule=Host(`meross.${DOMAIN}`)
+    - traefik.http.routers.meross.entrypoints=web
+    - traefik.http.routers.meross.middlewares=crowdsec@file,authentik@file
+    - traefik.http.routers.meross-lan.rule=Host(`meross.${DOMAIN}`)
+    - traefik.http.routers.meross-lan.entrypoints=websecure
+    - traefik.http.routers.meross-lan.service=meross
+    - traefik.http.routers.meross-lan.middlewares=crowdsec@file,authentik@file
+    - traefik.http.services.meross.loadbalancer.server.port=2003
+    - kuma.meross_broker.port.name=Meross Local Broker
+    - kuma.meross_broker.port.hostname=meross-local-broker
+    - kuma.meross_broker.port.port=2001
+    - kuma.meross_broker.port.interval=60
+    - 'kuma.meross_broker.port.tag_names=[{"name":"tag_iot"},{"name":"tag_mqtt"}]'
+    - net.unraid.docker.webui=http://meross.${DOMAIN}
+    networks:
+    - iot_net
+configs:
+  # The image is a Home Assistant add-on and exits if it can't ask Supervisor
+  # for its settings. This pre-fills the add-on library's cache instead.
+  meross_addon_info:
+    content: |
+      {"ingress_entry": "", "ingress_port": 2003, "ip_address": "", "network": {}}
+  # Second listener that serves only /v1, so the admin API stays off the LAN.
+  meross_lan_api:
+    content: |
+      server {
+          listen 2013;
+          location /v1 {
+              proxy_pass http://backend;
+              proxy_set_header Host $$host:2003;
+              proxy_set_header X-Forwarded-For $$remote_addr;
+          }
+          location / {
+              return 403;
+          }
+      }
+  meross_lan_api_init:
+    content: |
+      #!/bin/bash
+      conf=/etc/nginx/ingress.conf
+      grep -q lan-api.conf "$$conf" ||
+        sed -i '/upstream backend/i include /etc/nginx/includes/lan-api.conf;' "$$conf"
 networks:
   iot_net:
     external: true
