@@ -23,10 +23,10 @@ It needs the external `mc_net` and `internal_net` networks (part of the one-time
 First login: Crafty writes it to `${CACHE_PATH}/crafty/config/default-creds.txt`. Log in at
 `https://crafty.azuleluna.xyz` (see below), change the password, then delete the file.
 
-## Web UI: Traefik + Authentik
+## Web UI: Traefik
 
-The UI is served at `https://crafty.azuleluna.xyz` behind CrowdSec and Authentik. Both Crafty instances sit behind
-that one hostname. A Traefik health check sends traffic only to the instance that is running: mc-server normally,
+The UI is served at `https://crafty.azuleluna.xyz` behind CrowdSec, with Crafty's own login. Both Crafty
+instances sit behind that one hostname. A Traefik health check sends traffic only to the instance that is running: mc-server normally,
 or Unraid when this stack is deployed. Switching hosts needs no proxy changes.
 
 The route lives in Traefik's file provider (`${APPDATA_PATH}/traefik/dynamic.yml`, not in git), because mc-server
@@ -38,12 +38,12 @@ http:
     crafty:
       rule: Host(`crafty.azuleluna.xyz`)
       entryPoints: [web]
-      middlewares: [crowdsec@file, authentik@file]
+      middlewares: [crowdsec@file]
       service: crafty
     crafty-lan:
       rule: Host(`crafty.azuleluna.xyz`)
       entryPoints: [websecure]
-      middlewares: [crowdsec@file, authentik@file]
+      middlewares: [crowdsec@file]
       service: crafty
   services:
     crafty:
@@ -68,15 +68,14 @@ expected.
 
 Then:
 
-1. **Authentik:** create a Proxy Provider (Forward auth, single application) with external host
-   `https://crafty.azuleluna.xyz`, an Application that uses it, and add that application to the embedded outpost.
-2. **Cloudflare Tunnel:** add the public hostname `crafty.azuleluna.xyz` → `http://traefik:80`, unless a wildcard
+1. **Cloudflare Tunnel:** add the public hostname `crafty.azuleluna.xyz` → `http://traefik:80`, unless a wildcard
    already covers it.
-3. **UDM Pro:** add the A and AAAA records for `crafty.azuleluna.xyz` (see the Traefik README) so LAN clients use
+2. **UDM Pro:** add the A and AAAA records for `crafty.azuleluna.xyz` (see the Traefik README) so LAN clients use
    `crafty-lan`.
 
-Crafty keeps its own login behind Authentik, so expect two logins. On mc-server, port 8443 is still open on the
-LAN, so anyone on the LAN can skip Authentik by going straight to `https://10.10.1.17:8443`.
+There is no Authentik in front, to avoid a second login, so Crafty's own login is the only gate. Crafty can edit
+server files and run commands, so give every account a strong password. If the UI is only needed at home, skip
+the tunnel hostname (and drop the `crafty` router) so only `crafty-lan` exists.
 
 ## Moving the server between mc-server and Unraid
 
