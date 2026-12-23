@@ -1,0 +1,42 @@
+services:
+  crafty:
+    image: registry.gitlab.com/crafty-controller/crafty-4:4.11.2
+    container_name: crafty
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+    ports:
+      # Crafty web UI (HTTPS, self-signed). LAN only: never port-forward this.
+      - "8443:8443"
+      # Minecraft servers. Forward only the one in use (25565) on the router.
+      - "25565-25570:25565-25570"
+    volumes:
+      # Worlds and mods on the SSD cache pool (direct path), out of the Mover's reach.
+      - ${CACHE_PATH}/crafty/config:/crafty/app/config
+      - ${CACHE_PATH}/crafty/servers:/crafty/servers
+      - ${CACHE_PATH}/crafty/backups:/crafty/backups
+      - ${CACHE_PATH}/crafty/logs:/crafty/logs
+      # Drop a server pack (zip or folder) here, then use Import in Crafty.
+      - ${CACHE_PATH}/crafty/import:/crafty/import
+    labels:
+      - kuma.crafty.docker.name=Crafty Controller
+      - kuma.crafty.docker.docker_container=crafty
+      - kuma.crafty.docker.docker_host_name=local_docker
+      - kuma.crafty.docker.interval=60
+      - 'kuma.crafty.docker.tag_names=[{"name":"tag_gaming"},{"name":"tag_server"}]'
+      - net.unraid.docker.icon=https://gitlab.com/crafty-controller/crafty-4/-/raw/master/app/frontend/static/assets/images/logo_long.svg
+      - net.unraid.docker.webui=https://[IP]:8443
+    deploy:
+      resources:
+        limits:
+          # The server's -Xmx (set in Crafty) must stay well under this memory limit.
+          cpus: '8'
+          memory: 14G
+        reservations:
+          cpus: '1'
+          memory: 2G
+    networks:
+      - mc_net
+networks:
+  mc_net:
+    external: true
