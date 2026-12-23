@@ -16,12 +16,67 @@ Portainer Git stack, as usual:
 |---|---|
 | **Name** | `gaming-crafty` |
 | **Compose path** | `services/gaming/crafty/docker-compose.yml` |
-| **Env vars** | `TZ`, `CACHE_PATH` |
+| **Env vars** | `TZ`, `CACHE_PATH`, `DOMAIN` |
 
-It needs the external `mc_net` network (part of the one-time network setup in the root README).
+It needs the external `mc_net` and `internal_net` networks (part of the one-time network setup in the root README).
 
 First login: Crafty writes it to `${CACHE_PATH}/crafty/config/default-creds.txt`. Log in at
-`https://<unraid-ip>:8443` (expect a self-signed certificate warning), change the password, then delete the file.
+`https://crafty.azuleluna.xyz` (see below), change the password, then delete the file.
+
+## Web UI: Traefik + Authentik
+
+The UI is served at `https://crafty.azuleluna.xyz` behind CrowdSec and Authentik. Both Crafty instances sit behind
+that one hostname. A Traefik health check sends traffic only to the instance that is running: mc-server normally,
+or Unraid when this stack is deployed. Switching hosts needs no proxy changes.
+
+The route lives in Traefik's file provider (`${APPDATA_PATH}/traefik/dynamic.yml`, not in git), because mc-server
+is a different machine and has no Docker labels Traefik can read. Merge this into that file:
+
+```yaml
+http:
+  routers:
+    crafty:
+      rule: Host(`crafty.azuleluna.xyz`)
+      entryPoints: [web]
+      middlewares: [crowdsec@file, authentik@file]
+      service: crafty
+    crafty-lan:
+      rule: Host(`crafty.azuleluna.xyz`)
+      entryPoints: [websecure]
+      middlewares: [crowdsec@file, authentik@file]
+      service: crafty
+  services:
+    crafty:
+      loadBalancer:
+        serversTransport: crafty-selfsigned
+        healthCheck:
+          path: /          # Crafty answers 302 -> /panel/dashboard, which Traefik counts as healthy
+          interval: 30s
+          timeout: 5s
+        servers:
+          - url: https://10.10.1.17:8443   # mc-server (primary)
+          - url: https://crafty:8443       # this stack, reached over internal_net (standby)
+  serversTransports:
+    crafty-selfsigned:
+      insecureSkipVerify: true             # Crafty only serves its own self-signed cert
+```
+
+As with every other `-lan` router, `crafty-lan` gets no TLS settings, so it inherits the wildcard cert.
+
+While this stack is down, Traefik logs a failing health check for `https://crafty:8443` every 30 s. That is
+expected.
+
+Then:
+
+1. **Authentik:** create a Proxy Provider (Forward auth, single application) with external host
+   `https://crafty.azuleluna.xyz`, an Application that uses it, and add that application to the embedded outpost.
+2. **Cloudflare Tunnel:** add the public hostname `crafty.azuleluna.xyz` → `http://traefik:80`, unless a wildcard
+   already covers it.
+3. **UDM Pro:** add the A and AAAA records for `crafty.azuleluna.xyz` (see the Traefik README) so LAN clients use
+   `crafty-lan`.
+
+Crafty keeps its own login behind Authentik, so expect two logins. On mc-server, port 8443 is still open on the
+LAN, so anyone on the LAN can skip Authentik by going straight to `https://10.10.1.17:8443`.
 
 ## Moving the server between mc-server and Unraid
 
@@ -40,5 +95,5 @@ two different worlds.
 
 - Memory: set the server's `-Xmx` in Crafty (8–10G is plenty for a modpack). Keep it a few GB under the 14G
   container limit.
-- Only 8443 and 25565–25570 are published. Nothing here is behind Traefik, so the UI is LAN-only.
+- Only 25565–25570 are published. The UI is reached through Traefik only (see above).
 - The image bundles Java 8, 11, 17, 21 and 25, so any modpack version is covered.

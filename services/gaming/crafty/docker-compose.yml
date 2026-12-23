@@ -5,9 +5,9 @@ services:
     restart: unless-stopped
     environment:
       - TZ=${TZ}
+    # The web UI (HTTPS 8443, self-signed) is not published. Traefik reaches it on internal_net at
+    # https://crafty:8443, through the file-provider route described in the README.
     ports:
-      # Crafty web UI (HTTPS, self-signed). LAN only: never port-forward this.
-      - "8443:8443"
       # Minecraft servers. Forward only the one in use (25565) on the router.
       - "25565-25570:25565-25570"
     volumes:
@@ -25,7 +25,7 @@ services:
       - kuma.crafty.docker.interval=60
       - 'kuma.crafty.docker.tag_names=[{"name":"tag_gaming"},{"name":"tag_server"}]'
       - net.unraid.docker.icon=https://gitlab.com/crafty-controller/crafty-4/-/raw/master/app/frontend/static/assets/images/logo_long.svg
-      - net.unraid.docker.webui=https://[IP]:8443
+      - net.unraid.docker.webui=https://crafty.${DOMAIN}
     deploy:
       resources:
         limits:
@@ -37,6 +37,9 @@ services:
           memory: 2G
     networks:
       - mc_net
+      - internal_net
 networks:
   mc_net:
+    external: true
+  internal_net:
     external: true
