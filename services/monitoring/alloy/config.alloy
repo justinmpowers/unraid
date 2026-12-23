@@ -1,6 +1,7 @@
 // Grafana Alloy — replaces Promtail and owns the scrape config.
 // Logs   → Loki:       Docker container logs, Unraid syslog, Traefik access logs
-// Metrics → Prometheus: node-exporter, cAdvisor, Traefik, CrowdSec, Prometheus, Alertmanager, Loki, Grafana, Alloy
+// Metrics → Prometheus: node-exporter, cAdvisor, Traefik, CrowdSec, Prometheus, Alertmanager, Loki, Grafana, Alloy,
+//                       plus node-exporter and cAdvisor on mc-server (10.10.1.17)
 //
 // Deployed copy lives at ${OBSERVABILITY_PATH}/alloy/config/config.alloy.
 // After editing, reload with: curl -X POST http://GrafanaAlloy:12345/-/reload
@@ -27,6 +28,15 @@ prometheus.remote_write "default" {
 		url = "http://prometheus:9090/api/v1/write"
 	}
 	external_labels = {host = "JP-Dell"}
+}
+
+// Same Prometheus, but stamps host="mc-server" on series scraped from the Minecraft box (10.10.1.17),
+// so the host.yml and containers.yml alert rules report that machine by name.
+prometheus.remote_write "mc_server" {
+	endpoint {
+		url = "http://prometheus:9090/api/v1/write"
+	}
+	external_labels = {host = "mc-server"}
 }
 
 // ---------------------------------------------------------------------------
@@ -120,6 +130,22 @@ prometheus.scrape "cadvisor" {
 	targets         = [{"__address__" = "cadvisor:8080", "instance" = "JP-Dell"}]
 	scrape_interval = "30s"
 	forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+// mc-server (10.10.1.17) runs its own node-exporter and cAdvisor from ~/monitoring on that box.
+// Same job names as above, so dashboards and the absent(up{job="node-exporter"}) rule cover it too.
+prometheus.scrape "node_mc_server" {
+	job_name        = "node-exporter"
+	targets         = [{"__address__" = "10.10.1.17:9100", "instance" = "mc-server"}]
+	scrape_interval = "30s"
+	forward_to      = [prometheus.remote_write.mc_server.receiver]
+}
+
+prometheus.scrape "cadvisor_mc_server" {
+	job_name        = "cadvisor"
+	targets         = [{"__address__" = "10.10.1.17:8080", "instance" = "mc-server"}]
+	scrape_interval = "30s"
+	forward_to      = [prometheus.remote_write.mc_server.receiver]
 }
 
 // Traefik serves /metrics on its "traefik" entrypoint (:8080) once metrics.prometheus is enabled in traefik.yml.

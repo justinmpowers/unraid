@@ -37,13 +37,28 @@ metrics:
 
 Metrics are served on the existing `traefik` entrypoint (`:8080/metrics`), which Alloy scrapes. When a static config file is present, Traefik ignores the `command:` flags in the compose file. So `--log.level=DEBUG` there has no effect, and the level is whatever `traefik.yml` says.
 
+## Other hosts: mc-server
+
+The Minecraft box (`mc-server`, 10.10.1.17) isn't on Unraid, so it runs its own node-exporter and cAdvisor. The
+compose file is in `~/monitoring` on that box, using the same images and flags as this stack, with ports 9100 and
+8080 open on the LAN. Alloy scrapes both from here under the same `node-exporter` and `cadvisor` job names. It
+sends them through a second remote-write, `mc_server`, which labels them `host="mc-server"`. Every
+alert in `prometheus/rules/host.yml` and `containers.yml` therefore covers that box too, and so does
+`TargetDown` (`up == 0`) if it goes offline.
+
+Only metrics are collected. Logs from mc-server don't go to Loki.
+
+To check it after a config sync and reload, query Prometheus for `up{host="mc-server"}`. It should return two
+series (`node-exporter` and `cadvisor`), both at 1.
+
 ## Labels
 
 | Source | Labels |
 |---|---|
 | Docker logs | `job="docker"`, `container`, `compose_project`, `compose_service`, `stream`, `level` (when detected) |
 | Files | `job="syslog"`, `job="traefik-access"` |
-| Everything | `host="JP-Dell"` |
+| Everything from Unraid | `host="JP-Dell"` |
+| mc-server metrics | `host="mc-server"`, `instance="mc-server"` |
 
 Grafana dashboards that filtered on Promtail's labels may need their queries updated.
 
