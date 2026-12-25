@@ -157,6 +157,9 @@ services:
       - N8N_CUSTOM_EXTENSIONS=/home/node/.n8n/custom
       - N8N_RUNNERS_ENABLED=true
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      # Workflows read ETSY_* / TELEGRAM_* / *_BASE_URL through $env; n8n 2+
+      # blocks that by default ("access to env vars denied").
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       - OLLAMA_BASE_URL=http://ollama:11434
       - POSTIZ_BASE_URL=http://postiz:5000
       - N8N_METRICS=true
