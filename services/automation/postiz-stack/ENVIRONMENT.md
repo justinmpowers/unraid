@@ -31,6 +31,20 @@ This file defines the full variable contract for the Postiz automation stack.
 - POSTIZ_BASE_URL: Internal URL for the single Postiz app service from n8n.
 - OLLAMA_BASE_URL: Internal URL for Ollama from n8n.
 
+## Ollama model for caption generation
+
+Workflow A (`workflows/workflow_a_cron_generator.json`) calls the shared `ollama`
+service with `gemma4:12b-it-qat`. Pull it once before the first run:
+
+```
+docker exec ollama ollama pull gemma4:12b-it-qat
+```
+
+Use the `-it-qat` tag (7.2 GB); the default `gemma4:12b` (8.0 GB) does not fit
+fully on the 8 GB GPU. Sampling options and `think: false` are set in the
+workflow's **Prepare Ollama Body** node. After a run, `docker exec ollama ollama ps`
+should show `100% GPU`; if not, lower `num_ctx` in that node to 4096.
+
 ## Etsy draft creator script variables
 
 - ETSY_API_BASE_URL: Etsy API base URL.
