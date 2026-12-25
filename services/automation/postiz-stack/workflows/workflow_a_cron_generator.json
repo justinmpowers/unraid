@@ -6,19 +6,16 @@
         "rule": {
           "interval": [
             {
-              "triggerAtDay": [
-                "sunday"
-              ],
-              "triggerAtHour": 8,
-              "triggerAtMinute": 0
+              "field": "cronExpression",
+              "expression": "0 8 * * 0"
             }
           ]
         }
       },
       "id": "cron_weekly",
       "name": "Weekly Sunday 08:00",
-      "type": "n8n-nodes-base.cron",
-      "typeVersion": 1.3,
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
       "position": [
         220,
         280
