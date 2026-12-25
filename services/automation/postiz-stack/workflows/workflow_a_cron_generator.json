@@ -24,7 +24,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "https://openapi.etsy.com/v3/application/shops/{{$env.ETSY_SHOP_ID}}/listings/active",
+        "url": "=https://openapi.etsy.com/v3/application/shops/{{$env.ETSY_SHOP_ID}}/listings/active",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -32,7 +32,7 @@
           "parameters": [
             {
               "name": "x-api-key",
-              "value": "={{$env.ETSY_CLIENT_ID}}"
+              "value": "={{$env.ETSY_CLIENT_ID}}:{{$env.ETSY_SHARED_SECRET}}"
             }
           ]
         },

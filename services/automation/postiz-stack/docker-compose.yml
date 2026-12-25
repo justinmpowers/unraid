@@ -165,6 +165,7 @@ services:
       - N8N_METRICS=true
       - ETSY_SHOP_ID=${ETSY_SHOP_ID}
       - ETSY_CLIENT_ID=${ETSY_CLIENT_ID}
+      - ETSY_SHARED_SECRET=${ETSY_SHARED_SECRET}
       - TELEGRAM_APPROVAL_CHAT_ID=${TELEGRAM_APPROVAL_CHAT_ID}
     volumes:
       - ${APPDATA_PATH}/postiz-stack/n8n:/home/node/.n8n
