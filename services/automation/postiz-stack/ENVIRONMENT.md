@@ -25,7 +25,8 @@ This file defines the full variable contract for the Postiz automation stack.
 ## Runtime workflow variables
 
 - ETSY_SHOP_ID: Etsy shop identifier.
-- ETSY_CLIENT_ID: Etsy client ID (also x-api-key value).
+- ETSY_CLIENT_ID: Etsy app keystring (first half of the x-api-key value).
+- ETSY_SHARED_SECRET: Etsy app shared secret. Etsy requires `x-api-key: keystring:shared_secret`.
 - ETSY_ACCESS_TOKEN: Etsy OAuth bearer token.
 - TELEGRAM_APPROVAL_CHAT_ID: Telegram target chat/channel for approval link delivery.
 - POSTIZ_BASE_URL: Internal URL for the single Postiz app service from n8n.
