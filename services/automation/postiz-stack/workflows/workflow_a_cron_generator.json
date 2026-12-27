@@ -135,27 +135,30 @@
     },
     {
       "parameters": {
-        "chatId": "={{$env.TELEGRAM_APPROVAL_CHAT_ID}}",
-        "text": "=New content draft is ready for review.\\n\\nState: {{$json.approval_state}}\\n\\nCaption: {{$json.generated_caption}}\\n\\nApprove here: {{$json.resume_url}}",
-        "additionalFields": {
-          "appendAttribution": false,
-          "replyMarkup": "={\"inline_keyboard\":[[{\"text\":\"Approve & Continue\",\"url\":\"\" + $json.resume_url + \"\"}]]}"
-        }
+        "method": "POST",
+        "url": "={{$env.NTFY_URL || 'http://ntfy:80'}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.NTFY_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"topic\": $env.NTFY_TOPIC || 'homelab-postiz', \"title\": 'Post draft ready for review', \"message\": $json.generated_caption, \"tags\": ['memo'], \"click\": $json.resume_url, \"actions\": [ { \"action\": 'view', \"label\": 'Approve & Continue', \"url\": $json.resume_url, \"clear\": true } ] } }}",
+        "options": {}
       },
-      "id": "telegram_notify",
-      "name": "Send Telegram Approval Button",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
+      "id": "ntfy_notify",
+      "name": "Send ntfy Approval Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         1480,
         280
-      ],
-      "credentials": {
-        "telegramApi": {
-          "id": "REPLACE_WITH_N8N_CREDENTIAL_ID",
-          "name": "Telegram Bot"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -246,14 +249,14 @@
       "main": [
         [
           {
-            "node": "Send Telegram Approval Button",
+            "node": "Send ntfy Approval Link",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send Telegram Approval Button": {
+    "Send ntfy Approval Link": {
       "main": [
         [
           {
