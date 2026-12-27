@@ -6,7 +6,7 @@
 
 x-patreon-dl: &patreon-dl
   # Only :latest is published, so pin it by digest; Renovate bumps the digest.
-  image: ghcr.io/justinmpowers/patreon-dl-docker:latest@sha256:8d6952675d8bf5010fdd4894a469c4d16bdd0fffe9af681633b740228fee41bb
+  image: ghcr.io/justinmpowers/patreon-dl-docker:latest@sha256:218a6f1a5463b0b3a898bec977991edf598b53cf009f4aa42cc0574b07ca4006
   restart: unless-stopped
   # The image defaults to uid 1000; run as nobody:users so downloads on the
   # array share have normal Unraid ownership. HOME has no passwd entry for 99,
