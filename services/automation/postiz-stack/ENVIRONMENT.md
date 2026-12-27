@@ -56,10 +56,14 @@ service with `gemma4:12b-it-qat`. Pull it once before the first run:
 docker exec ollama ollama pull gemma4:12b-it-qat
 ```
 
-Use the `-it-qat` tag (7.2 GB); the default `gemma4:12b` (8.0 GB) does not fit
-fully on the 8 GB GPU. Sampling options and `think: false` are set in the
-workflow's **Prepare Ollama Body** node. After a run, `docker exec ollama ollama ps`
-should show `100% GPU`; a CPU split means something else is holding VRAM (check `nvidia-smi`).
+Use the `-it-qat` tag (7.2 GB), not the default `gemma4:12b` (8.0 GB). Sampling
+options and `think: false` are set in the workflow's **Prepare Ollama Body** node.
+
+The model does not fit entirely on the 8 GB GPU: Ollama places 42 of 49 layers on
+the card (`ollama ps` shows about `2%/98% CPU/GPU`) even when nothing else is using
+it. The CPU part is why the request sets `num_thread: 8`, matching the Ollama
+container's 8-CPU limit. With Ollama's default of 24 threads the same request
+measured 6.3 tokens/s; with 8 it measured 13.0. Keep the two in step if the limit changes.
 
 ## Etsy draft creator script variables
 
