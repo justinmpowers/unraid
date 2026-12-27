@@ -44,7 +44,7 @@ docker exec ollama ollama pull gemma4:12b-it-qat
 Use the `-it-qat` tag (7.2 GB); the default `gemma4:12b` (8.0 GB) does not fit
 fully on the 8 GB GPU. Sampling options and `think: false` are set in the
 workflow's **Prepare Ollama Body** node. After a run, `docker exec ollama ollama ps`
-should show `100% GPU`; if not, lower `num_ctx` in that node to 4096.
+should show `100% GPU`; a CPU split means something else is holding VRAM (check `nvidia-smi`).
 
 ## Etsy draft creator script variables
 

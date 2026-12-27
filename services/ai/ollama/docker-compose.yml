@@ -37,9 +37,11 @@ services:
       - net.unraid.docker.icon=https://raw.githubusercontent.com/ollama/ollama/main/docs/ollama.png
     deploy:
       resources:
+        # Sized for a 7 GB model: loading it, plus any layers that spill to
+        # CPU when the GPU is shared, stalled under the old 2 CPU / 3G cap.
         limits:
-          cpus: "2.0"
-          memory: 3G
+          cpus: "8.0"
+          memory: 12G
         reservations:
           cpus: "0.5"
           memory: 1G

@@ -62,7 +62,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const input = $input.first().json;\nconst listings = input.results || [];\nconst listing = listings[0] || input;\nconst summary = {\n  title: listing.title || '',\n  description: (listing.description || '').slice(0, 300),\n  price: listing.price,\n  tags: (listing.tags || []).slice(0, 10),\n};\nconst body = JSON.stringify({\n  model: 'gemma4:12b-it-qat',\n  stream: false,\n  think: false,\n  options: { num_ctx: 6144, temperature: 1.0, min_p: 0.1, top_p: 0.95, top_k: 64, repeat_penalty: 1.05 },\n  prompt: 'You are a social media copywriter. Write a single punchy Instagram caption (under 150 words) for this Etsy listing: ' + JSON.stringify(summary)\n});\nreturn [{ json: { ollamaBody: body } }];"
+        "jsCode": "const input = $input.first().json;\nconst listings = input.results || [];\nconst listing = listings[0] || input;\nconst summary = {\n  title: listing.title || '',\n  description: (listing.description || '').slice(0, 300),\n  price: listing.price,\n  tags: (listing.tags || []).slice(0, 10),\n};\nconst body = JSON.stringify({\n  model: 'gemma4:12b-it-qat',\n  stream: false,\n  think: false,\n  options: { num_ctx: 4096, temperature: 1.0, min_p: 0.1, top_p: 0.95, top_k: 64, repeat_penalty: 1.05 },\n  prompt: 'You are a social media copywriter. Write a single punchy Instagram caption (under 150 words) for this Etsy listing: ' + JSON.stringify(summary)\n});\nreturn [{ json: { ollamaBody: body } }];"
       },
       "id": "prepare_ollama_body",
       "name": "Prepare Ollama Body",
@@ -82,6 +82,7 @@
         "rawContentType": "application/json",
         "body": "={{$json.ollamaBody}}",
         "options": {
+          "timeout": 900000,
           "response": {
             "response": {
               "responseFormat": "json"
