@@ -25,8 +25,6 @@
       "parameters": {
         "method": "GET",
         "url": "=https://openapi.etsy.com/v3/application/shops/{{$env.ETSY_SHOP_ID}}/listings/active",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -51,13 +49,7 @@
       "position": [
         460,
         280
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_CREDENTIAL_ID",
-          "name": "Etsy Bearer Token"
-        }
-      }
+      ]
     },
     {
       "parameters": {
