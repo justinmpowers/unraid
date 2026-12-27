@@ -28,9 +28,24 @@ This file defines the full variable contract for the Postiz automation stack.
 - ETSY_CLIENT_ID: Etsy app keystring (first half of the x-api-key value).
 - ETSY_SHARED_SECRET: Etsy app shared secret. Etsy requires `x-api-key: keystring:shared_secret`.
 - ETSY_ACCESS_TOKEN: Etsy OAuth bearer token.
-- TELEGRAM_APPROVAL_CHAT_ID: Telegram target chat/channel for approval link delivery.
+- POSTIZ_NTFY_TOPIC: ntfy topic for approval notifications (default `homelab-postiz`). Passed to n8n as `NTFY_TOPIC`.
+- POSTIZ_NTFY_TOKEN: ntfy access token with write access to that topic. Passed to n8n as `NTFY_TOKEN`.
 - POSTIZ_BASE_URL: Internal URL for the single Postiz app service from n8n.
 - OLLAMA_BASE_URL: Internal URL for Ollama from n8n.
+
+## ntfy approval notifications
+
+Workflow A posts each draft to the self-hosted ntfy (`http://ntfy:80` over
+`monitoring_net`) with an **Approve & Continue** button that opens the n8n resume URL.
+The `homelab-*` ACL from the Alertmanager setup already covers the default topic, so
+only a token is needed:
+
+```
+docker exec ntfy ntfy token add --label=n8n-postiz alerts   # prints tk_...
+```
+
+Put it in the root `.env` as `POSTIZ_NTFY_TOKEN`, then subscribe to `homelab-postiz`
+in the ntfy app.
 
 ## Ollama model for caption generation
 

@@ -10,7 +10,7 @@ This stack provides a decoupled automation system for social content generation,
 - n8n for orchestration and webhook approval loops
 - Ollama for local content generation and analysis
 - Etsy API v3 for listing and draft automation
-- Telegram for human approval callbacks
+- ntfy for human approval notifications
 
 ## Runtime Topology
 
@@ -18,7 +18,7 @@ This stack provides a decoupled automation system for social content generation,
 flowchart LR
   Etsy[Etsy API v3] --> n8n[n8n]
   n8n --> Ollama[Ollama Local LLM]
-  n8n --> Telegram[Telegram Approval]
+  n8n --> Ntfy[ntfy Approval]
   n8n --> Postiz[Postiz App]
   Postiz --> PG[(PostgreSQL)]
   Postiz --> Redis[(Redis)]
@@ -35,7 +35,7 @@ sequenceDiagram
   participant Cron as n8n Cron Trigger
   participant Etsy as Etsy API
   participant LLM as Ollama
-  participant T as Telegram
+  participant T as ntfy
   participant Wait as n8n Wait Node
 
   Cron->>Etsy: GET active listings
@@ -43,7 +43,7 @@ sequenceDiagram
   Cron->>LLM: Generate caption drafts
   LLM-->>Cron: Draft content
   Cron->>Cron: Set PENDING_APPROVAL + resumeUrl
-  Cron->>T: Send inline approval button
+  Cron->>T: Publish draft with approval button
   T-->>Wait: User clicks approval link
   Wait-->>Cron: Resume execution payload
 ```

@@ -157,7 +157,7 @@ services:
       - N8N_CUSTOM_EXTENSIONS=/home/node/.n8n/custom
       - N8N_RUNNERS_ENABLED=true
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
-      # Workflows read ETSY_* / TELEGRAM_* / *_BASE_URL through $env; n8n 2+
+      # Workflows read ETSY_* / NTFY_* / *_BASE_URL through $env; n8n 2+
       # blocks that by default ("access to env vars denied").
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       - OLLAMA_BASE_URL=http://ollama:11434
@@ -166,7 +166,9 @@ services:
       - ETSY_SHOP_ID=${ETSY_SHOP_ID}
       - ETSY_CLIENT_ID=${ETSY_CLIENT_ID}
       - ETSY_SHARED_SECRET=${ETSY_SHARED_SECRET}
-      - TELEGRAM_APPROVAL_CHAT_ID=${TELEGRAM_APPROVAL_CHAT_ID}
+      - NTFY_URL=http://ntfy:80
+      - NTFY_TOPIC=${POSTIZ_NTFY_TOPIC:-homelab-postiz}
+      - NTFY_TOKEN=${POSTIZ_NTFY_TOKEN}
     volumes:
       - ${APPDATA_PATH}/postiz-stack/n8n:/home/node/.n8n
       - ./appdata/n8n/custom:/home/node/.n8n/custom
@@ -193,9 +195,13 @@ services:
       start_period: 40s
     networks:
       - internal_net
+      # Reaches ntfy for approval notifications.
+      - monitoring_net
 
 networks:
   db_net:
     external: true
   internal_net:
+    external: true
+  monitoring_net:
     external: true
