@@ -162,6 +162,10 @@ services:
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       - OLLAMA_BASE_URL=http://ollama:11434
       - POSTIZ_BASE_URL=http://postiz:5000
+      # Workflow B: Postiz public API key, and the shared secret that guards
+      # the approval editor/submit webhooks.
+      - POSTIZ_API_KEY=${POSTIZ_API_KEY}
+      - APPROVAL_TOKEN=${POSTIZ_APPROVAL_TOKEN}
       - N8N_METRICS=true
       - ETSY_SHOP_ID=${ETSY_SHOP_ID}
       - ETSY_CLIENT_ID=${ETSY_CLIENT_ID}

@@ -55,18 +55,19 @@ sequenceDiagram
   autonumber
   participant U as Reviewer Browser
   participant B as n8n Workflow B
-  participant P as Postiz App
-  participant S as Postiz Scheduler
+  participant P as Postiz Public API
 
-  U->>B: GET editor webhook
-  B-->>U: HTML edit form
-  U->>B: POST edited caption + media source
-  B->>B: Validate media source
-  B->>P: POST /api/uploads strict_validation=true
-  P-->>B: Verified hosted media URL
-  B->>S: POST /api/schedules
-  S-->>B: Schedule accepted
-  B-->>U: status=scheduled
+  U->>B: GET editor webhook (token + caption from the ntfy link)
+  B->>P: GET /api/public/v1/integrations
+  P-->>B: Enabled channels
+  B-->>U: HTML edit form with channel checkboxes
+  U->>B: POST caption + media URL + time + channels
+  B->>B: Validate token, media URL, time, channels
+  B->>P: POST /api/public/v1/upload-from-url
+  P-->>B: Hosted media id + path
+  B->>P: POST /api/public/v1/posts type=schedule
+  P-->>B: postId per channel
+  B-->>U: Scheduled confirmation page
 ```
 
 ## Sequence: Etsy Draft Creator Utility

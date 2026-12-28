@@ -20,25 +20,92 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "mode": "runOnceForAllItems",
+        "jsCode": "const q = $input.first().json.query || {};\nconst expected = $env.APPROVAL_TOKEN || '';\nconst ok = expected !== '' && q.token === expected;\nreturn [{ json: {\n  status: ok ? 'ok' : 'denied',\n  token: ok ? q.token : '',\n  caption: q.caption || '',\n  media_source: q.media_source || ''\n} }];"
+      },
+      "id": "check_editor_token",
+      "name": "Check Editor Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
             {
-              "id": "html_form",
-              "name": "html_form",
-              "type": "string",
-              "value": "=<html><body><h2>Post Approval Editor</h2><form method='POST' action='/webhook/postiz-approval-submit'><label>Caption</label><br/><textarea name='caption' rows='8' cols='80'>{{$json.query.caption || ''}}</textarea><br/><label>Postiz Media Source (URL or file reference to upload)</label><br/><input type='text' name='media_source' value='{{$json.query.media_source || ''}}' size='80'/><br/><label>Schedule Time (ISO)</label><br/><input type='text' name='schedule_time' value='{{$json.query.schedule_time || ''}}' size='40'/><br/><label>Target Channels (comma separated)</label><br/><input type='text' name='channels' value='{{$json.query.channels || ''}}' size='80'/><br/><button type='submit'>Submit For Schedule</button></form></body></html>"
+              "id": "editor_token_ok",
+              "leftValue": "={{$json.status}}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "editor_authorized",
+      "name": "Editor Token Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.POSTIZ_BASE_URL || 'http://postiz:5000'}}/api/public/v1/integrations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{$env.POSTIZ_API_KEY}}"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "list_channels",
+      "name": "List Postiz Channels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        60
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const esc = (s) => String(s ?? '')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\nconst req = $('Check Editor Token').first().json;\nconst channels = $input.all()\n  .flatMap((i) => (Array.isArray(i.json) ? i.json : [i.json]))\n  .filter((c) => c && c.id && c.identifier && !c.disabled);\nconst boxes = channels.length\n  ? channels.map((c) => `<label class=\"ch\"><input type=\"checkbox\" name=\"integrations\" value=\"${esc(c.id + '|' + c.identifier)}\" checked> ${esc(c.name)} <small>${esc(c.identifier)}</small></label>`).join('')\n  : '<p class=\"warn\">No enabled channels found in Postiz. Connect one in Postiz first.</p>';\nconst pinterest = channels.some((c) => c.identifier === 'pinterest')\n  ? `<label>Pinterest board ID</label><input type=\"text\" name=\"pinterest_board\">\n<label>Pinterest title (optional, max 100 characters)</label><input type=\"text\" name=\"pinterest_title\" maxlength=\"100\">`\n  : '';\nconst html = `<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Post Approval Editor</title>\n<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:1.5rem auto;padding:0 1rem}label{display:block;margin-top:1rem;font-weight:600}textarea,input[type=text],input[type=url],input[type=datetime-local]{width:100%;box-sizing:border-box;padding:.5rem;font:inherit}.ch{font-weight:400;margin-top:.4rem}small{color:#666}.warn{color:#b00}button{margin-top:1.5rem;padding:.7rem 1.2rem;font:inherit}</style></head><body>\n<h2>Post Approval Editor</h2>\n<form method=\"POST\" action=\"/webhook/postiz-approval-submit\">\n<input type=\"hidden\" name=\"token\" value=\"${esc(req.token)}\">\n<label>Caption</label><textarea name=\"caption\" rows=\"10\" required>${esc(req.caption)}</textarea>\n<label>Media URL (public image or video link)</label><input type=\"url\" name=\"media_source\" value=\"${esc(req.media_source)}\" required>\n<label>Schedule time</label><input type=\"datetime-local\" name=\"schedule_time\" required>\n<label>Channels</label>${boxes}\n${pinterest}\n<button type=\"submit\">Schedule in Postiz</button>\n</form></body></html>`;\nreturn [{ json: { html_form: html } }];"
       },
       "id": "render_form",
       "name": "Build Editable HTML Form",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        480,
-        120
+        1180,
+        60
       ]
     },
     {
@@ -62,8 +129,33 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        740,
-        120
+        1420,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:1.5rem auto;padding:0 1rem}</style></head><body><h2>Not authorised</h2><p>This link is missing a valid approval token.</p></body></html>",
+        "options": {
+          "responseCode": 403,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "respond_editor_denied",
+      "name": "Reject Editor Access",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        940,
+        220
       ]
     },
     {
@@ -85,8 +177,8 @@
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const body = $json.body || {};\nconst channels = String(body.channels || '').split(',').map((x) => x.trim()).filter(Boolean);\nreturn [{\n  caption: body.caption || '',\n  media_source: body.media_source || '',\n  schedule_time: body.schedule_time || '',\n  channels\n}];"
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $input.first().json.body || {};\nconst expected = $env.APPROVAL_TOKEN || '';\nconst fail = (status, reason) => [{ json: { status, reason } }];\n\nif (expected === '' || body.token !== expected) {\n  return fail('denied', 'Approval token missing or wrong.');\n}\n\nconst caption = String(body.caption || '').trim();\nconst media_source = String(body.media_source || '').trim();\nconst raw = body.integrations;\nconst targets = (Array.isArray(raw) ? raw : raw ? [raw] : [])\n  .map((v) => {\n    const [id, identifier] = String(v).split('|');\n    return { id, identifier };\n  })\n  .filter((t) => t.id && t.identifier);\nconst pinterest_board = String(body.pinterest_board || '').trim();\nconst pinterest_title = String(body.pinterest_title || '').trim().slice(0, 100);\n\nif (!caption) return fail('invalid', 'Caption is empty.');\nif (!/^https?:\\/\\//i.test(media_source)) {\n  return fail('invalid', 'Media URL must be a public http(s) link. Local paths are not accepted.');\n}\nif (!targets.length) return fail('invalid', 'Select at least one channel.');\nif (targets.some((t) => t.identifier === 'pinterest') && !pinterest_board) {\n  return fail('invalid', 'Pinterest needs a board ID.');\n}\n\n// The form sends local wall-clock time; Postiz wants UTC.\nconst zone = $env.GENERIC_TIMEZONE || $env.TZ || 'UTC';\nconst when = DateTime.fromISO(String(body.schedule_time || ''), { zone });\nif (!when.isValid) return fail('invalid', 'Schedule time is missing or not a valid date.');\nif (when.toMillis() <= Date.now()) return fail('invalid', 'Schedule time is in the past.');\n\nreturn [{ json: {\n  status: 'ok',\n  reason: '',\n  caption,\n  media_source,\n  targets,\n  pinterest_board,\n  pinterest_title,\n  date: when.toUTC().toISO(),\n  date_local: when.toFormat(\"ccc d LLL yyyy 'at' HH:mm\") + ' (' + zone + ')'\n} }];"
       },
       "id": "normalize_payload",
       "name": "Normalize Approval Payload",
@@ -94,12 +186,12 @@
       "typeVersion": 2,
       "position": [
         500,
-        440
+        480
       ]
     },
     {
       "parameters": {
-        "content": "Media upload gate is mandatory: do not schedule with raw external URLs or local file paths. Meta/TikTok-style publish APIs reject unhosted/unverified assets. Upload first to Postiz (/api/uploads or CLI) to obtain a verified hosted media URL, then schedule.",
+        "content": "Media upload gate is mandatory: the media URL is first sent to Postiz (POST /api/public/v1/upload-from-url), and only the hosted file Postiz returns is attached to the scheduled post. Postiz fetches the URL itself, so it must be a public link; private and local addresses are rejected.",
         "height": 260,
         "width": 440
       },
@@ -108,26 +200,26 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        840,
-        320
+        1000,
+        640
       ]
     },
     {
       "parameters": {
         "conditions": {
           "options": {
-            "caseSensitive": false,
+            "caseSensitive": true,
             "leftValue": "",
             "typeValidation": "strict"
           },
           "conditions": [
             {
-              "id": "needs_upload",
-              "leftValue": "={{$json.media_source}}",
-              "rightValue": "",
+              "id": "submission_ok",
+              "leftValue": "={{$json.status}}",
+              "rightValue": "ok",
               "operator": {
                 "type": "string",
-                "operation": "notEmpty"
+                "operation": "equals"
               }
             }
           ],
@@ -135,32 +227,30 @@
         }
       },
       "id": "validate_media_source",
-      "name": "Validate Media Source Present",
+      "name": "Validate Submission",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        780,
-        440
+        760,
+        480
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{$env.POSTIZ_BASE_URL || 'http://postiz:5000'}}/api/uploads",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "url": "={{$env.POSTIZ_BASE_URL || 'http://postiz:5000'}}/api/public/v1/upload-from-url",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "Content-Type",
-              "value": "application/json"
+              "name": "Authorization",
+              "value": "={{$env.POSTIZ_API_KEY}}"
             }
           ]
         },
         "sendBody": true,
-        "contentType": "json",
-        "jsonBody": "={\n  \"source\": $json.media_source,\n  \"strict_validation\": true\n}",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.media_source }) }}",
         "options": {
           "response": {
             "response": {
@@ -170,19 +260,14 @@
         }
       },
       "id": "postiz_upload_gate",
-      "name": "Postiz Upload Gate (/api/uploads)",
+      "name": "Postiz Upload Gate (upload-from-url)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1050,
-        380
+        1020,
+        420
       ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_CREDENTIAL_ID",
-          "name": "Postiz API Token"
-        }
-      }
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -194,8 +279,8 @@
           },
           "conditions": [
             {
-              "id": "is_verified_url",
-              "leftValue": "={{$json.url || $json.hostedUrl || ''}}",
+              "id": "is_hosted",
+              "leftValue": "={{$json.path || ''}}",
               "rightValue": "http",
               "operator": {
                 "type": "string",
@@ -211,19 +296,40 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1300,
-        380
+        1280,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const p = $('Normalize Approval Payload').first().json;\nconst media = $input.first().json;\n\n// Provider settings Postiz requires per channel type.\nconst settingsFor = (t) => {\n  switch (t.identifier) {\n    case 'instagram':\n    case 'instagram-standalone':\n      return { __type: t.identifier, post_type: 'post' };\n    case 'x':\n      return { __type: 'x', who_can_reply_post: 'everyone' };\n    case 'pinterest': {\n      const s = { __type: 'pinterest', board: p.pinterest_board };\n      if (p.pinterest_title) s.title = p.pinterest_title;\n      return s;\n    }\n    default:\n      return { __type: t.identifier };\n  }\n};\n\nconst postBody = {\n  type: 'schedule',\n  date: p.date,\n  shortLink: false,\n  tags: [],\n  posts: p.targets.map((t) => ({\n    integration: { id: t.id },\n    value: [{ content: p.caption, image: [{ id: media.id, path: media.path }] }],\n    settings: settingsFor(t)\n  }))\n};\n\nreturn [{ json: {\n  postBody,\n  summary: p.targets.length + ' channel' + (p.targets.length === 1 ? '' : 's') + ' for ' + p.date_local\n} }];"
+      },
+      "id": "build_post_body",
+      "name": "Build Postiz Post Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        360
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{$env.POSTIZ_BASE_URL || 'http://postiz:5000'}}/api/schedules",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "url": "={{$env.POSTIZ_BASE_URL || 'http://postiz:5000'}}/api/public/v1/posts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{$env.POSTIZ_API_KEY}}"
+            }
+          ]
+        },
         "sendBody": true,
-        "contentType": "json",
-        "jsonBody": "={\n  \"caption\": $('Normalize Approval Payload').item.json.caption,\n  \"media_url\": $json.url || $json.hostedUrl,\n  \"scheduled_at\": $('Normalize Approval Payload').item.json.schedule_time,\n  \"channels\": $('Normalize Approval Payload').item.json.channels\n}",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.postBody) }}",
         "options": {
           "response": {
             "response": {
@@ -237,22 +343,24 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1560,
-        320
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_CREDENTIAL_ID",
-          "name": "Postiz API Token"
-        }
-      }
+        1800,
+        360
+      ]
     },
     {
       "parameters": {
-        "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"scheduled\",\n  \"schedule_response\": $json\n}",
+        "respondWith": "text",
+        "responseBody": "=<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:1.5rem auto;padding:0 1rem}</style></head><body><h2>Scheduled</h2><p>Scheduled on {{ $('Build Postiz Post Body').first().json.summary }}.</p><p>Review or change it in the Postiz calendar.</p></body></html>",
         "options": {
-          "responseCode": 200
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
         }
       },
       "id": "respond_success",
@@ -260,30 +368,78 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1810,
-        320
+        2060,
+        360
       ]
     },
     {
       "parameters": {
-        "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"rejected\",\n  \"reason\": \"Media source missing or invalid. Upload through Postiz first to obtain a verified hosted URL.\"\n}",
+        "respondWith": "text",
+        "responseBody": "=<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:1.5rem auto;padding:0 1rem}</style></head><body><h2>Not scheduled</h2><p>{{ $('Normalize Approval Payload').first().json.reason || 'Postiz could not fetch the media URL. It must be a public image or video link.' }}</p><p>Go back to fix it and submit again.</p></body></html>",
         "options": {
-          "responseCode": 422
+          "responseCode": 422,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
         }
       },
       "id": "respond_reject",
-      "name": "Reject Invalid Media",
+      "name": "Reject Submission",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1060,
-        560
+        1280,
+        620
       ]
     }
   ],
   "connections": {
     "Approval Editor Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check Editor Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Editor Token": {
+      "main": [
+        [
+          {
+            "node": "Editor Token Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Editor Token Valid": {
+      "main": [
+        [
+          {
+            "node": "List Postiz Channels",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Editor Access",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Postiz Channels": {
       "main": [
         [
           {
@@ -320,32 +476,32 @@
       "main": [
         [
           {
-            "node": "Validate Media Source Present",
+            "node": "Validate Submission",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Validate Media Source Present": {
+    "Validate Submission": {
       "main": [
         [
           {
-            "node": "Postiz Upload Gate (/api/uploads)",
+            "node": "Postiz Upload Gate (upload-from-url)",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Reject Invalid Media",
+            "node": "Reject Submission",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Postiz Upload Gate (/api/uploads)": {
+    "Postiz Upload Gate (upload-from-url)": {
       "main": [
         [
           {
@@ -360,14 +516,25 @@
       "main": [
         [
           {
-            "node": "Schedule via Postiz",
+            "node": "Build Postiz Post Body",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Reject Invalid Media",
+            "node": "Reject Submission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Postiz Post Body": {
+      "main": [
+        [
+          {
+            "node": "Schedule via Postiz",
             "type": "main",
             "index": 0
           }
