@@ -96,14 +96,24 @@ measured 6.3 tokens/s; with 8 it measured 13.0. Keep the two in step if the limi
 - ETSY_LISTING_IMAGE_PATH: Local path used for uploadListingImage.
 - DRY_RUN: true or false dry-run execution mode.
 
-## OAuth integration placeholders
+## Social provider apps
 
-- META_APP_ID: Meta app ID for Graph integrations.
-- META_APP_SECRET: Meta app secret.
-- META_REDIRECT_URI: Meta OAuth redirect URI.
+Postiz needs these to connect channels. An empty value makes the provider reject the login
+(Facebook shows "Invalid App ID"). Recreate the postiz container after changing them.
+
+- META_APP_ID: Meta app ID, passed to Postiz as FACEBOOK_APP_ID. Used for Facebook Pages and for Instagram linked to a Page.
+- META_APP_SECRET: Meta app secret, passed to Postiz as FACEBOOK_APP_SECRET.
+- INSTAGRAM_APP_ID: Instagram app ID, only for the Instagram standalone channel.
+- INSTAGRAM_APP_SECRET: Instagram app secret, only for the Instagram standalone channel.
 - PINTEREST_CLIENT_ID: Pinterest client ID.
 - PINTEREST_CLIENT_SECRET: Pinterest client secret.
-- PINTEREST_REDIRECT_URI: Pinterest redirect URI.
+
+Postiz builds its redirect URIs from FRONTEND_URL. Register the ones you use with the provider:
+
+- https://postiz.DOMAIN/integrations/social/facebook
+- https://postiz.DOMAIN/integrations/social/instagram
+- https://postiz.DOMAIN/integrations/social/instagram-standalone
+- https://postiz.DOMAIN/integrations/social/pinterest
 
 ## Suggested baseline values
 
