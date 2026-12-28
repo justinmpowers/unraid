@@ -106,6 +106,15 @@ services:
       - STORAGE_PROVIDER=local
       - UPLOAD_DIRECTORY=/uploads
       - NEXT_PUBLIC_UPLOAD_DIRECTORY=/uploads
+      # Social provider apps. Without these, connecting a channel fails at the
+      # provider (Facebook: "Invalid App ID"). Instagram via a Facebook Page
+      # uses the FACEBOOK_* pair; INSTAGRAM_* is only for Instagram standalone.
+      - FACEBOOK_APP_ID=${META_APP_ID:-}
+      - FACEBOOK_APP_SECRET=${META_APP_SECRET:-}
+      - INSTAGRAM_APP_ID=${INSTAGRAM_APP_ID:-}
+      - INSTAGRAM_APP_SECRET=${INSTAGRAM_APP_SECRET:-}
+      - PINTEREST_CLIENT_ID=${PINTEREST_CLIENT_ID:-}
+      - PINTEREST_CLIENT_SECRET=${PINTEREST_CLIENT_SECRET:-}
     volumes:
       - ${APPDATA_PATH}/postiz-stack/postiz-config:/config
       - ${APPDATA_PATH}/postiz-stack/uploads:/uploads
