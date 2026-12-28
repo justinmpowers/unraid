@@ -38,7 +38,7 @@ This file defines the full variable contract for the Postiz automation stack.
 ## ntfy approval notifications
 
 Workflow A posts each draft to the self-hosted ntfy (`http://ntfy:80` over
-`monitoring_net`) with an **Approve & Continue** button that opens the n8n resume URL.
+`monitoring_net`). Tapping the notification opens the Workflow B editor.
 The `homelab-*` ACL from the Alertmanager setup already covers the default topic, so
 only a token is needed:
 
@@ -52,7 +52,8 @@ in the ntfy app.
 ## Workflow B: review and schedule
 
 Tapping the ntfy notification opens `https://n8n.<domain>/webhook/postiz-approval-editor`
-with the generated caption prefilled. The form lists the enabled channels from Postiz;
+with the generated caption, the listing's main Etsy photo and a default time (tomorrow at
+10:00 local) prefilled. The form lists the enabled channels from Postiz;
 on submit, Workflow B uploads the media URL to Postiz (`POST /api/public/v1/upload-from-url`)
 and schedules one post per selected channel (`POST /api/public/v1/posts`).
 

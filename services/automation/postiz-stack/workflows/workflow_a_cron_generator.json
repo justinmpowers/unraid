@@ -24,7 +24,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://openapi.etsy.com/v3/application/shops/{{$env.ETSY_SHOP_ID}}/listings/active",
+        "url": "=https://openapi.etsy.com/v3/application/shops/{{$env.ETSY_SHOP_ID}}/listings/active?limit=100",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -54,7 +54,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const input = $input.first().json;\nconst listings = input.results || [];\nconst listing = listings[0] || input;\nconst summary = {\n  title: listing.title || '',\n  description: (listing.description || '').slice(0, 300),\n  price: listing.price,\n  tags: (listing.tags || []).slice(0, 10),\n};\nconst body = JSON.stringify({\n  model: 'gemma4:12b-it-qat',\n  stream: false,\n  think: false,\n  options: { num_ctx: 4096, num_thread: 8, temperature: 1.0, min_p: 0.1, top_p: 0.95, top_k: 64, repeat_penalty: 1.05 },\n  prompt: 'You are a social media copywriter. Write a single punchy Instagram caption (under 150 words) for this Etsy listing: ' + JSON.stringify(summary)\n});\nreturn [{ json: { ollamaBody: body } }];"
+        "jsCode": "const input = $input.first().json;\nconst listings = input.results || [];\n// Pick a different listing each run: random, skipping ones used recently.\n// The memory lives in workflow static data, which n8n only saves on\n// scheduled runs; manual test runs still get a random pick.\nlet recent = [];\nlet store = null;\ntry {\n  store = $getWorkflowStaticData('global');\n  if (Array.isArray(store.recentListingIds)) recent = store.recentListingIds;\n} catch (e) {\n  store = null;\n}\nlet pool = listings.filter((l) => !recent.includes(l.listing_id));\nif (!pool.length) pool = listings;\nconst listing = pool.length ? pool[Math.floor(Math.random() * pool.length)] : input;\nif (store && listing.listing_id) {\n  const keep = Math.max(listings.length - 1, 0);\n  store.recentListingIds = keep ? [...recent, listing.listing_id].slice(-keep) : [];\n}\nconst summary = {\n  title: listing.title || '',\n  description: (listing.description || '').slice(0, 300),\n  price: listing.price,\n  tags: (listing.tags || []).slice(0, 10),\n};\nconst body = JSON.stringify({\n  model: 'gemma4:12b-it-qat',\n  stream: false,\n  think: false,\n  options: { num_ctx: 4096, num_thread: 8, temperature: 1.0, min_p: 0.1, top_p: 0.95, top_k: 64, repeat_penalty: 1.05 },\n  prompt: 'You are a social media copywriter. Write a single punchy Instagram caption (under 150 words) for this Etsy listing: ' + JSON.stringify(summary)\n});\nreturn [{ json: {\n  ollamaBody: body,\n  listing_id: listing.listing_id || '',\n  listing_title: listing.title || '',\n  listing_url: listing.url || ''\n} }];"
       },
       "id": "prepare_ollama_body",
       "name": "Prepare Ollama Body",
@@ -93,36 +93,47 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "method": "GET",
+        "url": "=https://openapi.etsy.com/v3/application/listings/{{ $('Prepare Ollama Body').first().json.listing_id }}/images",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
             {
-              "id": "approval_state",
-              "name": "approval_state",
-              "type": "string",
-              "value": "PENDING_APPROVAL"
-            },
-            {
-              "id": "generated_caption",
-              "name": "generated_caption",
-              "type": "string",
-              "value": "={{$json.response || $json.text || 'Generated draft unavailable'}}"
-            },
-            {
-              "id": "resume_url",
-              "name": "resume_url",
-              "type": "string",
-              "value": "={{$execution.resumeUrl}}"
+              "name": "x-api-key",
+              "value": "={{$env.ETSY_CLIENT_ID}}:{{$env.ETSY_SHARED_SECRET}}"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
       },
-      "id": "set_pending",
-      "name": "Set Pending Approval + Resume URL",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "etsy_listing_images",
+      "name": "Fetch Listing Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         1220,
+        280
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const prep = $('Prepare Ollama Body').first().json;\nconst gen = $('Generate Content via Ollama').first().json;\n\n// Main listing photo (lowest rank). Empty if the image lookup failed.\nconst images = ($input.first().json.results || []).slice().sort((x, y) => (x.rank || 0) - (y.rank || 0));\nconst first = images[0] || {};\nconst media_url = first.url_fullxfull || first.url_570xN || '';\n\nconst caption = String(gen.response || gen.text || '').trim() || 'Generated draft unavailable';\n\n// Link to the Workflow B editor with the draft prefilled.\nconst base = String($env.N8N_WEBHOOK_URL || $env.WEBHOOK_URL || '').replace(/\\/+$/, '');\nconst editor_url = base + '/webhook/postiz-approval-editor'\n  + '?token=' + encodeURIComponent($env.APPROVAL_TOKEN || '')\n  + '&media_source=' + encodeURIComponent(media_url)\n  + '&caption=' + encodeURIComponent(caption);\n\nreturn [{ json: {\n  generated_caption: caption,\n  media_url,\n  listing_title: prep.listing_title || '',\n  listing_url: prep.listing_url || '',\n  editor_url\n} }];"
+      },
+      "id": "build_review_draft",
+      "name": "Build Review Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1480,
         280
       ]
     },
@@ -141,54 +152,15 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { \"topic\": $env.NTFY_TOPIC || 'homelab-postiz', \"title\": 'Post draft ready for review', \"message\": $json.generated_caption, \"tags\": ['memo'], \"click\": ($env.WEBHOOK_URL || '') + '/webhook/postiz-approval-editor?token=' + encodeURIComponent($env.APPROVAL_TOKEN || '') + '&caption=' + encodeURIComponent($json.generated_caption), \"actions\": [ { \"action\": 'view', \"label\": 'Approve & Continue', \"url\": $json.resume_url, \"clear\": true } ] } }}",
+        "jsonBody": "={{ { \"topic\": $env.NTFY_TOPIC || 'homelab-postiz', \"title\": 'Review post: ' + ($json.listing_title || 'new draft').slice(0, 80), \"message\": $json.generated_caption + '\\n\\nTap to review and schedule.', \"tags\": ['memo'], \"click\": $json.editor_url } }}",
         "options": {}
       },
       "id": "ntfy_notify",
-      "name": "Send ntfy Approval Link",
+      "name": "Send ntfy Review Link",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1480,
-        280
-      ]
-    },
-    {
-      "parameters": {
-        "resume": "webhook",
-        "options": {
-          "ignoreBots": false
-        }
-      },
-      "id": "wait_for_approval",
-      "name": "Wait For Webhook Approval",
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [
         1740,
-        280
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "approval_result",
-              "name": "approval_result",
-              "type": "string",
-              "value": "={{$json.query.approved || 'approved'}}"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "approval_captured",
-      "name": "Capture Approval Payload",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        2010,
         280
       ]
     }
@@ -231,40 +203,29 @@
       "main": [
         [
           {
-            "node": "Set Pending Approval + Resume URL",
+            "node": "Fetch Listing Image",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Set Pending Approval + Resume URL": {
+    "Fetch Listing Image": {
       "main": [
         [
           {
-            "node": "Send ntfy Approval Link",
+            "node": "Build Review Draft",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send ntfy Approval Link": {
+    "Build Review Draft": {
       "main": [
         [
           {
-            "node": "Wait For Webhook Approval",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Wait For Webhook Approval": {
-      "main": [
-        [
-          {
-            "node": "Capture Approval Payload",
+            "node": "Send ntfy Review Link",
             "type": "main",
             "index": 0
           }
@@ -280,7 +241,7 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false,
-    "notes": "Decoupled trigger workflow. This flow intentionally stops at approval capture and hands off to Workflow B listener/scheduler."
+    "notes": "Generates a caption for one active Etsy listing, looks up its main photo, and sends an ntfy notification linking to the Workflow B editor with both prefilled. Approval and scheduling happen in Workflow B."
   },
   "tags": [
     {
