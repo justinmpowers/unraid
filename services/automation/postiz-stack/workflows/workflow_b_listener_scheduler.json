@@ -16,7 +16,7 @@
         220,
         120
       ],
-      "webhookId": "postiz-approval-editor"
+      "webhookId": "0a6664a1-21f9-4056-9e19-31d08de1530c"
     },
     {
       "parameters": {
@@ -173,7 +173,7 @@
         220,
         440
       ],
-      "webhookId": "postiz-approval-submit"
+      "webhookId": "a11b9f4b-00cd-408d-bd22-d5a0fd20dd0a"
     },
     {
       "parameters": {
