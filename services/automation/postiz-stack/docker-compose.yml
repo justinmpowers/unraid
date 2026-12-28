@@ -59,6 +59,10 @@ services:
       - POSTGRES_PWD=${POSTIZ_DB_PASSWORD}
       - DBNAME=${POSTIZ_TEMPORAL_DB_NAME:-postiz_temporal}
       - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
+      # auto-setup otherwise re-adds its two default Text search attributes on
+      # every container start. The SQL visibility store allows only three, and
+      # Postiz needs two, so its backend then fails to start (502 from nginx).
+      - SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES=true
     volumes:
       - ${APPDATA_PATH}/postiz-stack/temporal:/etc/temporal/config/dynamicconfig
     healthcheck:
