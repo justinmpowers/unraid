@@ -57,6 +57,12 @@ with the generated caption, the listing's main Etsy photo and a default time (to
 on submit, Workflow B uploads the media URL to Postiz (`POST /api/public/v1/upload-from-url`)
 and schedules one post per selected channel (`POST /api/public/v1/posts`).
 
+The notification also has an **Approve & schedule** button. It posts the draft straight to
+Workflow B without opening the form: every enabled Postiz channel, tomorrow at 10:00 local,
+caption and photo as generated. The button is left off when no listing photo was found.
+Workflow B sends a follow-up ntfy notification saying whether the post was scheduled, and why
+not if it wasn't.
+
 - The media URL must be publicly reachable; Postiz fetches it and rejects private addresses.
 - The schedule time is entered in the n8n container's timezone (`TZ`) and converted to UTC.
 - Provider settings are filled in for Instagram, X, Facebook and Pinterest (Pinterest needs a
