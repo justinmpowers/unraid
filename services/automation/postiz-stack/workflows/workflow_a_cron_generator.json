@@ -24,7 +24,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://openapi.etsy.com/v3/application/shops/{{$env.ETSY_SHOP_ID}}/listings/active",
+        "url": "=https://openapi.etsy.com/v3/application/shops/{{$env.ETSY_SHOP_ID}}/listings/active?limit=100",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -54,7 +54,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const input = $input.first().json;\nconst listings = input.results || [];\nconst listing = listings[0] || input;\nconst summary = {\n  title: listing.title || '',\n  description: (listing.description || '').slice(0, 300),\n  price: listing.price,\n  tags: (listing.tags || []).slice(0, 10),\n};\nconst body = JSON.stringify({\n  model: 'gemma4:12b-it-qat',\n  stream: false,\n  think: false,\n  options: { num_ctx: 4096, num_thread: 8, temperature: 1.0, min_p: 0.1, top_p: 0.95, top_k: 64, repeat_penalty: 1.05 },\n  prompt: 'You are a social media copywriter. Write a single punchy Instagram caption (under 150 words) for this Etsy listing: ' + JSON.stringify(summary)\n});\nreturn [{ json: { ollamaBody: body } }];"
+        "jsCode": "const input = $input.first().json;\nconst listings = input.results || [];\n// Pick a different listing each run: random, skipping ones used recently.\n// The memory lives in workflow static data, which n8n only saves on\n// scheduled runs; manual test runs still get a random pick.\nlet recent = [];\nlet store = null;\ntry {\n  store = $getWorkflowStaticData('global');\n  if (Array.isArray(store.recentListingIds)) recent = store.recentListingIds;\n} catch (e) {\n  store = null;\n}\nlet pool = listings.filter((l) => !recent.includes(l.listing_id));\nif (!pool.length) pool = listings;\nconst listing = pool.length ? pool[Math.floor(Math.random() * pool.length)] : input;\nif (store && listing.listing_id) {\n  const keep = Math.max(listings.length - 1, 0);\n  store.recentListingIds = keep ? [...recent, listing.listing_id].slice(-keep) : [];\n}\nconst summary = {\n  title: listing.title || '',\n  description: (listing.description || '').slice(0, 300),\n  price: listing.price,\n  tags: (listing.tags || []).slice(0, 10),\n};\nconst body = JSON.stringify({\n  model: 'gemma4:12b-it-qat',\n  stream: false,\n  think: false,\n  options: { num_ctx: 4096, num_thread: 8, temperature: 1.0, min_p: 0.1, top_p: 0.95, top_k: 64, repeat_penalty: 1.05 },\n  prompt: 'You are a social media copywriter. Write a single punchy Instagram caption (under 150 words) for this Etsy listing: ' + JSON.stringify(summary)\n});\nreturn [{ json: { ollamaBody: body } }];"
       },
       "id": "prepare_ollama_body",
       "name": "Prepare Ollama Body",
