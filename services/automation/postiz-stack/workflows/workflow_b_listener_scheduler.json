@@ -177,15 +177,47 @@
     },
     {
       "parameters": {
+        "method": "GET",
+        "url": "={{$env.POSTIZ_BASE_URL || 'http://postiz:5000'}}/api/public/v1/integrations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{$env.POSTIZ_API_KEY}}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "list_channels_submit",
+      "name": "List Postiz Channels (Submit)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        480
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const body = $input.first().json.body || {};\nconst expected = $env.APPROVAL_TOKEN || '';\nconst fail = (status, reason) => [{ json: { status, reason } }];\n\nif (expected === '' || body.token !== expected) {\n  return fail('denied', 'Approval token missing or wrong.');\n}\n\nconst caption = String(body.caption || '').trim();\nconst media_source = String(body.media_source || '').trim();\nconst raw = body.integrations;\nconst targets = (Array.isArray(raw) ? raw : raw ? [raw] : [])\n  .map((v) => {\n    const [id, identifier] = String(v).split('|');\n    return { id, identifier };\n  })\n  .filter((t) => t.id && t.identifier);\nconst pinterest_board = String(body.pinterest_board || '').trim();\nconst pinterest_title = String(body.pinterest_title || '').trim().slice(0, 100);\n\nif (!caption) return fail('invalid', 'Caption is empty.');\nif (!/^https?:\\/\\//i.test(media_source)) {\n  return fail('invalid', 'Media URL must be a public http(s) link. Local paths are not accepted.');\n}\nif (!targets.length) return fail('invalid', 'Select at least one channel.');\nif (targets.some((t) => t.identifier === 'pinterest') && !pinterest_board) {\n  return fail('invalid', 'Pinterest needs a board ID.');\n}\n\n// The form sends local wall-clock time; Postiz wants UTC.\nconst zone = $env.GENERIC_TIMEZONE || $env.TZ || 'UTC';\nconst when = DateTime.fromISO(String(body.schedule_time || ''), { zone });\nif (!when.isValid) return fail('invalid', 'Schedule time is missing or not a valid date.');\nif (when.toMillis() <= Date.now()) return fail('invalid', 'Schedule time is in the past.');\n\nreturn [{ json: {\n  status: 'ok',\n  reason: '',\n  caption,\n  media_source,\n  targets,\n  pinterest_board,\n  pinterest_title,\n  date: when.toUTC().toISO(),\n  date_local: when.toFormat(\"ccc d LLL yyyy 'at' HH:mm\") + ' (' + zone + ')'\n} }];"
+        "jsCode": "let body = $('Approval Submit Webhook').first().json.body || {};\nif (typeof body === 'string') {\n  try { body = JSON.parse(body); } catch (e) { body = {}; }\n}\nconst expected = $env.APPROVAL_TOKEN || '';\nconst fail = (status, reason) => [{ json: { status, reason } }];\n\nif (expected === '' || body.token !== expected) {\n  return fail('denied', 'Approval token missing or wrong.');\n}\n\n// Enabled channels as Postiz reports them right now.\nconst enabled = $input.all()\n  .flatMap((i) => (Array.isArray(i.json) ? i.json : [i.json]))\n  .filter((c) => c && c.id && c.identifier && !c.disabled);\n\nconst caption = String(body.caption || '').trim();\nconst media_source = String(body.media_source || '').trim();\nconst raw = body.integrations;\nlet targets;\nif (raw === 'all') {\n  // One-tap approval from the notification: post to every enabled channel.\n  targets = enabled.map((c) => ({ id: c.id, identifier: c.identifier }));\n  if (!targets.length) return fail('invalid', 'No enabled channels found in Postiz.');\n} else {\n  targets = (Array.isArray(raw) ? raw : raw ? [raw] : [])\n    .map((v) => {\n      const [id, identifier] = String(v).split('|');\n      return { id, identifier };\n    })\n    .filter((t) => t.id && t.identifier);\n}\nconst pinterest_board = String(body.pinterest_board || '').trim();\nconst pinterest_title = String(body.pinterest_title || '').trim().slice(0, 100);\n\nif (!caption) return fail('invalid', 'Caption is empty.');\nif (!/^https?:\\/\\//i.test(media_source)) {\n  return fail('invalid', 'Media URL must be a public http(s) link. Local paths are not accepted.');\n}\nif (!targets.length) return fail('invalid', 'Select at least one channel.');\nif (targets.some((t) => t.identifier === 'pinterest') && !pinterest_board) {\n  return fail('invalid', 'Pinterest needs a board ID.');\n}\n\n// The form sends local wall-clock time; Postiz wants UTC.\n// No time given (one-tap approval) means tomorrow at 10:00 local.\nconst zone = $env.GENERIC_TIMEZONE || $env.TZ || 'UTC';\nconst rawTime = String(body.schedule_time || '').trim();\nconst when = rawTime\n  ? DateTime.fromISO(rawTime, { zone })\n  : DateTime.now().setZone(zone).plus({ days: 1 }).set({ hour: 10, minute: 0, second: 0, millisecond: 0 });\nif (!when.isValid) return fail('invalid', 'Schedule time is not a valid date.');\nif (when.toMillis() <= Date.now()) return fail('invalid', 'Schedule time is in the past.');\n\nreturn [{ json: {\n  status: 'ok',\n  reason: '',\n  caption,\n  media_source,\n  targets,\n  pinterest_board,\n  pinterest_title,\n  date: when.toUTC().toISO(),\n  date_local: when.toFormat(\"ccc d LLL yyyy 'at' HH:mm\") + ' (' + zone + ')'\n} }];"
       },
       "id": "normalize_payload",
       "name": "Normalize Approval Payload",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        500,
+        700,
         480
       ]
     },
@@ -200,8 +232,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1000,
-        640
+        1100,
+        760
       ]
     },
     {
@@ -231,7 +263,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        760,
+        940,
         480
       ]
     },
@@ -264,27 +296,41 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1020,
+        1180,
         420
       ],
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const p = $('Normalize Approval Payload').first().json;\nconst media = $input.first().json || {};\n\nif (!/^https?:\\/\\//i.test(String(media.path || '')) || !media.id) {\n  return [{ json: {\n    status: 'failed',\n    reason: 'Postiz could not fetch the media URL. It must be a public image or video link.'\n  } }];\n}\n\n// Provider settings Postiz requires per channel type.\nconst settingsFor = (t) => {\n  switch (t.identifier) {\n    case 'instagram':\n    case 'instagram-standalone':\n      return { __type: t.identifier, post_type: 'post' };\n    case 'x':\n      return { __type: 'x', who_can_reply_post: 'everyone' };\n    case 'pinterest': {\n      const s = { __type: 'pinterest', board: p.pinterest_board };\n      if (p.pinterest_title) s.title = p.pinterest_title;\n      return s;\n    }\n    default:\n      return { __type: t.identifier };\n  }\n};\n\nconst postBody = {\n  type: 'schedule',\n  date: p.date,\n  shortLink: false,\n  tags: [],\n  posts: p.targets.map((t) => ({\n    integration: { id: t.id },\n    value: [{ content: p.caption, image: [{ id: media.id, path: media.path }] }],\n    settings: settingsFor(t)\n  }))\n};\n\nreturn [{ json: {\n  status: 'ok',\n  postBody,\n  summary: p.targets.length + ' channel' + (p.targets.length === 1 ? '' : 's') + ' for ' + p.date_local\n} }];"
+      },
+      "id": "build_post_body",
+      "name": "Build Postiz Post Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        420
+      ]
+    },
+    {
+      "parameters": {
         "conditions": {
           "options": {
-            "caseSensitive": false,
+            "caseSensitive": true,
             "leftValue": "",
             "typeValidation": "strict"
           },
           "conditions": [
             {
-              "id": "is_hosted",
-              "leftValue": "={{$json.path || ''}}",
-              "rightValue": "http",
+              "id": "body_ready",
+              "leftValue": "={{$json.status}}",
+              "rightValue": "ok",
               "operator": {
                 "type": "string",
-                "operation": "startsWith"
+                "operation": "equals"
               }
             }
           ],
@@ -292,26 +338,12 @@
         }
       },
       "id": "verify_hosted_url",
-      "name": "Verify Hosted Media URL",
+      "name": "Post Body Ready",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1280,
+        1660,
         420
-      ]
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "const p = $('Normalize Approval Payload').first().json;\nconst media = $input.first().json;\n\n// Provider settings Postiz requires per channel type.\nconst settingsFor = (t) => {\n  switch (t.identifier) {\n    case 'instagram':\n    case 'instagram-standalone':\n      return { __type: t.identifier, post_type: 'post' };\n    case 'x':\n      return { __type: 'x', who_can_reply_post: 'everyone' };\n    case 'pinterest': {\n      const s = { __type: 'pinterest', board: p.pinterest_board };\n      if (p.pinterest_title) s.title = p.pinterest_title;\n      return s;\n    }\n    default:\n      return { __type: t.identifier };\n  }\n};\n\nconst postBody = {\n  type: 'schedule',\n  date: p.date,\n  shortLink: false,\n  tags: [],\n  posts: p.targets.map((t) => ({\n    integration: { id: t.id },\n    value: [{ content: p.caption, image: [{ id: media.id, path: media.path }] }],\n    settings: settingsFor(t)\n  }))\n};\n\nreturn [{ json: {\n  postBody,\n  summary: p.targets.length + ' channel' + (p.targets.length === 1 ? '' : 's') + ' for ' + p.date_local\n} }];"
-      },
-      "id": "build_post_body",
-      "name": "Build Postiz Post Body",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1540,
-        360
       ]
     },
     {
@@ -343,14 +375,90 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1800,
+        1900,
+        360
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const built = $('Build Postiz Post Body').first().json;\nconst rows = $input.all().flatMap((i) => (Array.isArray(i.json) ? i.json : [i.json]));\nconst created = rows.filter((r) => r && r.postId);\n\nif (!created.length) {\n  const err = rows[0] && (rows[0].error || rows[0].message);\n  const detail = !err ? 'no post was created' : typeof err === 'string' ? err : (err.message || err.description || JSON.stringify(err));\n  return [{ json: {\n    status: 'failed',\n    reason: 'Postiz did not schedule the post: ' + String(detail).slice(0, 300)\n  } }];\n}\n\nreturn [{ json: { status: 'ok', summary: built.summary, post_ids: created.map((r) => r.postId) } }];"
+      },
+      "id": "summarize_result",
+      "name": "Summarize Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2140,
         360
       ]
     },
     {
       "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "scheduled_ok",
+              "leftValue": "={{$json.status}}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "post_scheduled",
+      "name": "Post Scheduled",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2380,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.NTFY_URL || 'http://ntfy:80'}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.NTFY_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"topic\": $env.NTFY_TOPIC || 'homelab-postiz', \"title\": 'Post scheduled', \"message\": 'Scheduled on ' + $json.summary + '.', \"tags\": ['white_check_mark'] } }}",
+        "options": {}
+      },
+      "id": "notify_scheduled",
+      "name": "Notify Scheduled",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2620,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
         "respondWith": "text",
-        "responseBody": "=<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:1.5rem auto;padding:0 1rem}</style></head><body><h2>Scheduled</h2><p>Scheduled on {{ $('Build Postiz Post Body').first().json.summary }}.</p><p>Review or change it in the Postiz calendar.</p></body></html>",
+        "responseBody": "=<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:1.5rem auto;padding:0 1rem}</style></head><body><h2>Scheduled</h2><p>Scheduled on {{ $('Summarize Result').first().json.summary }}.</p><p>Review or change it in the Postiz calendar.</p></body></html>",
         "options": {
           "responseCode": 200,
           "responseHeaders": {
@@ -368,14 +476,57 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        2060,
-        360
+        2860,
+        300
       ]
     },
     {
       "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const esc = (s) => String(s ?? '')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\nconst reason = String($input.first().json.reason || 'Unknown error.');\nreturn [{ json: { reason, reason_html: esc(reason) } }];"
+      },
+      "id": "failure_reason",
+      "name": "Failure Reason",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.NTFY_URL || 'http://ntfy:80'}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.NTFY_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"topic\": $env.NTFY_TOPIC || 'homelab-postiz', \"title\": 'Post not scheduled', \"message\": $json.reason, \"tags\": ['warning'] } }}",
+        "options": {}
+      },
+      "id": "notify_not_scheduled",
+      "name": "Notify Not Scheduled",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        660
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
         "respondWith": "text",
-        "responseBody": "=<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:1.5rem auto;padding:0 1rem}</style></head><body><h2>Not scheduled</h2><p>{{ $('Normalize Approval Payload').first().json.reason || 'Postiz could not fetch the media URL. It must be a public image or video link.' }}</p><p>Go back to fix it and submit again.</p></body></html>",
+        "responseBody": "=<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:1.5rem auto;padding:0 1rem}</style></head><body><h2>Not scheduled</h2><p>{{ $('Failure Reason').first().json.reason_html }}</p><p>Go back to fix it and submit again.</p></body></html>",
         "options": {
           "responseCode": 422,
           "responseHeaders": {
@@ -393,8 +544,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1280,
-        620
+        2140,
+        660
       ]
     }
   ],
@@ -465,6 +616,17 @@
       "main": [
         [
           {
+            "node": "List Postiz Channels (Submit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Postiz Channels (Submit)": {
+      "main": [
+        [
+          {
             "node": "Normalize Approval Payload",
             "type": "main",
             "index": 0
@@ -494,7 +656,7 @@
         ],
         [
           {
-            "node": "Reject Submission",
+            "node": "Failure Reason",
             "type": "main",
             "index": 0
           }
@@ -505,25 +667,7 @@
       "main": [
         [
           {
-            "node": "Verify Hosted Media URL",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Verify Hosted Media URL": {
-      "main": [
-        [
-          {
             "node": "Build Postiz Post Body",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Reject Submission",
             "type": "main",
             "index": 0
           }
@@ -534,7 +678,25 @@
       "main": [
         [
           {
+            "node": "Post Body Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Body Ready": {
+      "main": [
+        [
+          {
             "node": "Schedule via Postiz",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failure Reason",
             "type": "main",
             "index": 0
           }
@@ -545,7 +707,69 @@
       "main": [
         [
           {
+            "node": "Summarize Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Result": {
+      "main": [
+        [
+          {
+            "node": "Post Scheduled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Scheduled": {
+      "main": [
+        [
+          {
+            "node": "Notify Scheduled",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failure Reason",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Scheduled": {
+      "main": [
+        [
+          {
             "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Failure Reason": {
+      "main": [
+        [
+          {
+            "node": "Notify Not Scheduled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Not Scheduled": {
+      "main": [
+        [
+          {
+            "node": "Reject Submission",
             "type": "main",
             "index": 0
           }
