@@ -31,6 +31,8 @@ This file defines the full variable contract for the Postiz automation stack.
 - POSTIZ_NTFY_TOPIC: ntfy topic for approval notifications (default `homelab-postiz`). Passed to n8n as `NTFY_TOPIC`.
 - POSTIZ_NTFY_TOKEN: ntfy access token with write access to that topic. Passed to n8n as `NTFY_TOKEN`.
 - POSTIZ_BASE_URL: Internal URL for the single Postiz app service from n8n.
+- POSTIZ_API_KEY: Postiz public API key (Postiz > Settings > Developers > Public API). Workflow B sends it as the raw `Authorization` header.
+- POSTIZ_APPROVAL_TOKEN: Long random string. Workflow B's editor and submit webhooks reject requests without it; Workflow A puts it in the ntfy link. Passed to n8n as `APPROVAL_TOKEN`. Generate one with `openssl rand -hex 24`.
 - OLLAMA_BASE_URL: Internal URL for Ollama from n8n.
 
 ## ntfy approval notifications
@@ -46,6 +48,21 @@ docker exec ntfy ntfy token add --label=n8n-postiz alerts   # prints tk_...
 
 Put it in the root `.env` as `POSTIZ_NTFY_TOKEN`, then subscribe to `homelab-postiz`
 in the ntfy app.
+
+## Workflow B: review and schedule
+
+Tapping the ntfy notification opens `https://n8n.<domain>/webhook/postiz-approval-editor`
+with the generated caption prefilled. The form lists the enabled channels from Postiz;
+on submit, Workflow B uploads the media URL to Postiz (`POST /api/public/v1/upload-from-url`)
+and schedules one post per selected channel (`POST /api/public/v1/posts`).
+
+- The media URL must be publicly reachable; Postiz fetches it and rejects private addresses.
+- The schedule time is entered in the n8n container's timezone (`TZ`) and converted to UTC.
+- Provider settings are filled in for Instagram, X, Facebook and Pinterest (Pinterest needs a
+  board ID, asked for in the form). Other channel types are sent with only their type and may
+  be rejected by Postiz if they need more settings.
+- Both webhooks are reachable without an n8n login, so `POSTIZ_APPROVAL_TOKEN` must be set.
+  With it unset, every request is refused.
 
 ## Ollama model for caption generation
 

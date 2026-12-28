@@ -141,7 +141,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { \"topic\": $env.NTFY_TOPIC || 'homelab-postiz', \"title\": 'Post draft ready for review', \"message\": $json.generated_caption, \"tags\": ['memo'], \"click\": $json.resume_url, \"actions\": [ { \"action\": 'view', \"label\": 'Approve & Continue', \"url\": $json.resume_url, \"clear\": true } ] } }}",
+        "jsonBody": "={{ { \"topic\": $env.NTFY_TOPIC || 'homelab-postiz', \"title\": 'Post draft ready for review', \"message\": $json.generated_caption, \"tags\": ['memo'], \"click\": ($env.WEBHOOK_URL || '') + '/webhook/postiz-approval-editor?token=' + encodeURIComponent($env.APPROVAL_TOKEN || '') + '&caption=' + encodeURIComponent($json.generated_caption), \"actions\": [ { \"action\": 'view', \"label\": 'Approve & Continue', \"url\": $json.resume_url, \"clear\": true } ] } }}",
         "options": {}
       },
       "id": "ntfy_notify",
