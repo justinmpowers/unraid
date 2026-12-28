@@ -32,21 +32,23 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   autonumber
-  participant Cron as n8n Cron Trigger
+  participant Cron as n8n Schedule Trigger
   participant Etsy as Etsy API
   participant LLM as Ollama
   participant T as ntfy
-  participant Wait as n8n Wait Node
 
   Cron->>Etsy: GET active listings
   Etsy-->>Cron: Listing payload
-  Cron->>LLM: Generate caption drafts
+  Cron->>Cron: Pick a listing not used recently
+  Cron->>LLM: Generate caption draft
   LLM-->>Cron: Draft content
-  Cron->>Cron: Set PENDING_APPROVAL + resumeUrl
-  Cron->>T: Publish draft with approval button
-  T-->>Wait: User clicks approval link
-  Wait-->>Cron: Resume execution payload
+  Cron->>Etsy: GET listing images
+  Etsy-->>Cron: Main photo URL
+  Cron->>T: Publish draft with a link to the Workflow B editor
 ```
+
+Workflow A ends there. Tapping the notification opens the Workflow B editor with the
+caption and photo prefilled; approving and scheduling happen in Workflow B.
 
 ## Sequence: Workflow B Listener + Media Gate
 
