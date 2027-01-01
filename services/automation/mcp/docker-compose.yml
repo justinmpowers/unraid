@@ -34,10 +34,8 @@ services:
     - mcp-github
     - mcp-postgres
     - mcp-fetch
-    - mcp-nextcloud
     networks:
     - internal_net
-    - mcp_nextcloud_net
     # No host port needed: Traefik reaches the gateway over internal_net.
     # For a local probe without Traefik, uncomment to bind loopback only.
     # ports:
@@ -261,23 +259,56 @@ services:
     networks:
     - internal_net
 
-  # Nextcloud (files, notes, calendar, contacts, ...) as a single user.
-  # Speaks streamable HTTP natively on :8000/mcp, so no supergateway wrapper.
-  # It has no client authentication of its own in this mode: anyone who can
-  # reach port 8000 acts as NEXTCLOUD_USERNAME. It therefore sits on a
-  # stack-local network shared only with the gateway, not on internal_net.
+  # Nextcloud (files, notes, calendar, contacts, ...), signed in with OAuth.
+  # Unlike the other servers this one is public, so Claude on the web and phone
+  # can reach it, and it does not go through mcp-gateway: the gateway's shared
+  # token and the OAuth token would both need the Authorization header.
+  # Nextcloud's "OpenID Connect provider" app is the identity provider. Setup
+  # steps are in README.md.
   mcp-nextcloud:
     image: ghcr.io/cbcoutinho/nextcloud-mcp-server:0.315.0
     container_name: mcp-nextcloud
     restart: unless-stopped
     environment:
-    - MCP_DEPLOYMENT_MODE=single_user_basic
+    - MCP_DEPLOYMENT_MODE=login_flow
     # Use the public hostname, not http://Nextcloud:80 - Nextcloud rejects
     # requests whose Host is not in its trusted_domains.
     - NEXTCLOUD_HOST=https://nextcloud.${DOMAIN:-azuleluna.xyz}
-    - NEXTCLOUD_USERNAME=${MCP_NEXTCLOUD_USERNAME}
-    - NEXTCLOUD_PASSWORD=${MCP_NEXTCLOUD_APP_PASSWORD}
+    - NEXTCLOUD_PUBLIC_ISSUER_URL=https://nextcloud.${DOMAIN:-azuleluna.xyz}
+    - NEXTCLOUD_MCP_SERVER_URL=https://nextcloud-mcp.${DOMAIN:-azuleluna.xyz}
+    - NEXTCLOUD_OIDC_CLIENT_ID=${MCP_NEXTCLOUD_OIDC_CLIENT_ID}
+    - NEXTCLOUD_OIDC_CLIENT_SECRET=${MCP_NEXTCLOUD_OIDC_CLIENT_SECRET}
+    # Only clients that identify themselves with a document on claude.ai may
+    # sign in (Claude web, mobile and Claude Code). Open registration stays off.
+    - CIMD_ALLOWED_HOSTS=claude.ai
+    - ENABLE_DCR=false
+    # Each user's Nextcloud app password is stored here, encrypted. Losing the
+    # key means every user has to grant access again.
+    - TOKEN_ENCRYPTION_KEY=${MCP_NEXTCLOUD_ENCRYPTION_KEY}
+    - TOKEN_STORAGE_DB=/app/data/tokens.db
     - MCP_DISABLED_TOOLS=${MCP_NEXTCLOUD_DISABLED_TOOLS:-}
+    volumes:
+    # Must be writable by uid 1000, which the image runs as.
+    - ${APPDATA_PATH:-/mnt/user/appdata}/mcp/nextcloud:/app/data
+    # Only the MCP and OAuth paths are routed. The management API (/api/v1),
+    # webhooks and health endpoints stay internal.
+    labels:
+    - traefik.enable=true
+    - traefik.docker.network=internal_net
+    - traefik.http.routers.nextcloud-mcp.rule=Host(`nextcloud-mcp.${DOMAIN:-azuleluna.xyz}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))
+    - traefik.http.routers.nextcloud-mcp.entrypoints=web
+    - traefik.http.routers.nextcloud-mcp.service=nextcloud-mcp
+    - traefik.http.routers.nextcloud-mcp.middlewares=crowdsec@file
+    - traefik.http.routers.nextcloud-mcp-lan.rule=Host(`nextcloud-mcp.${DOMAIN:-azuleluna.xyz}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))
+    - traefik.http.routers.nextcloud-mcp-lan.entrypoints=websecure
+    - traefik.http.routers.nextcloud-mcp-lan.service=nextcloud-mcp
+    - traefik.http.routers.nextcloud-mcp-lan.middlewares=crowdsec@file
+    - traefik.http.services.nextcloud-mcp.loadbalancer.server.port=8000
+    - kuma.nextcloud-mcp.keyword.name=Nextcloud MCP
+    - kuma.nextcloud-mcp.keyword.url=http://mcp-nextcloud:8000/health/live
+    - kuma.nextcloud-mcp.keyword.keyword=alive
+    - kuma.nextcloud-mcp.keyword.interval=60
+    - 'kuma.nextcloud-mcp.keyword.tag_names=[{"name":"tag_automation"},{"name":"tag_mcp"}]'
     healthcheck:
       test:
       - CMD-SHELL
@@ -285,9 +316,10 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 60s
+      # Sign-in discovery can retry for about 90s if Nextcloud is still starting.
+      start_period: 150s
     networks:
-    - mcp_nextcloud_net
+    - internal_net
     security_opt:
     - no-new-privileges:true
 
@@ -372,9 +404,6 @@ services:
     - internal_net
 
 networks:
-  # Stack-local: only the gateway may reach mcp-nextcloud, which has no auth.
-  mcp_nextcloud_net:
-    name: mcp_nextcloud_net
   internal_net:
     external: true
   db_net:

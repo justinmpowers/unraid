@@ -1,7 +1,9 @@
-# MCP Stack (Internal Only)
+# MCP Stack
 
 This stack runs multiple MCP servers behind a single internal Nginx gateway.
-All MCP endpoints require a bearer token and are intended for internal clients only.
+The gateway's endpoints require a bearer token and are intended for internal clients only.
+`mcp-nextcloud` is the exception: it is public, uses OAuth and does not go through
+the gateway. See [Nextcloud (OAuth, public)](#nextcloud-oauth-public).
 
 ## Services
 
@@ -45,8 +47,9 @@ Copy values from `.env.example` into your root `.env`:
 - `MCP_MODELS_PATH`
 - `MCP_GITHUB_TOKEN`
 - `MCP_POSTGRES_URL`
-- `MCP_NEXTCLOUD_USERNAME`
-- `MCP_NEXTCLOUD_APP_PASSWORD` (an app password, not the login password)
+- `MCP_NEXTCLOUD_OIDC_CLIENT_ID`
+- `MCP_NEXTCLOUD_OIDC_CLIENT_SECRET`
+- `MCP_NEXTCLOUD_ENCRYPTION_KEY`
 
 Optional core variables:
 - `MCP_NEXTCLOUD_DISABLED_TOOLS` (comma-separated tool names to remove)
@@ -146,7 +149,6 @@ Examples:
 - `/github/mcp`
 - `/postgres/mcp`
 - `/fetch/mcp`
-- `/nextcloud/mcp`
 
 Postgres fanout endpoints (profile `postgres-all`):
 - `/postgres-manyfold/mcp`
@@ -167,6 +169,51 @@ All requests must include:
 ```text
 Authorization: Bearer <MCP_GATEWAY_TOKEN>
 ```
+
+## Nextcloud (OAuth, public)
+
+`mcp-nextcloud` is served at `https://nextcloud-mcp.${DOMAIN}/mcp`, on the LAN and
+over the Cloudflare Tunnel, so Claude on the web, on a phone and in Claude Code can
+all use it. Users sign in with their Nextcloud account. Only the MCP and OAuth
+paths are routed, and only clients identified by `claude.ai` may sign in.
+
+Setup, on the Unraid host:
+
+1. Install the OpenID Connect provider app and check that discovery works. The
+   second command should print JSON containing `"issuer"`:
+
+   ```bash
+   docker exec -u 33 Nextcloud php occ app:install oidc
+   curl -fsSL https://nextcloud.azuleluna.xyz/.well-known/openid-configuration
+   ```
+
+2. Register the MCP server. The output includes `client_id` and `client_secret`:
+
+   ```bash
+   docker exec -u 33 Nextcloud php occ oidc:create "Claude MCP" \
+     https://nextcloud-mcp.azuleluna.xyz/oauth/callback \
+     --token_type=jwt \
+     --resource_url=https://nextcloud-mcp.azuleluna.xyz/mcp
+   ```
+
+3. Create the data folder, which the container writes to as uid 1000, and an
+   encryption key:
+
+   ```bash
+   mkdir -p /mnt/user/appdata/mcp/nextcloud
+   chown 1000:0 /mnt/user/appdata/mcp/nextcloud
+   openssl rand -base64 32 | tr '+/' '-_'
+   ```
+
+4. Set the three `MCP_NEXTCLOUD_*` variables on the Portainer stack and redeploy.
+5. Add the public hostname `nextcloud-mcp.azuleluna.xyz` -> `http://traefik:80` to
+   the Cloudflare Tunnel, and the matching A and AAAA records on the UDM Pro (see
+   `services/networking/traefik/README.md`).
+6. Connect a client, sign in, then ask Claude to run `nc_auth_provision_access`
+   and open the link it returns. That grants the server an app password, once per
+   user.
+
+Revoke access in Nextcloud under Settings > Security > Devices & sessions.
 
 ## Troubleshooting
 
@@ -193,11 +240,10 @@ as `"Bearer "`. Verify with
 
 ## Security Notes
 
-- Keep this stack on `internal_net` only. The exception is `mcp-nextcloud`: it
-  has no client authentication, so it is on `mcp_nextcloud_net`, which only the
-  gateway shares.
-- `mcp-nextcloud` has the full read/write access of its Nextcloud user. Use a
-  dedicated user or `MCP_NEXTCLOUD_DISABLED_TOOLS` to narrow it.
+- Keep the gateway on `internal_net` and off the `web` entrypoint.
+- `mcp-nextcloud` is public. Any Nextcloud user can sign in to it, and by default
+  Claude then has that user's full read/write access. Limit the OAuth client to
+  a group in Nextcloud, and use `MCP_NEXTCLOUD_DISABLED_TOOLS` to remove tools.
 - Use read-only credentials where possible (GitHub token, Postgres user).
 - Rotate `MCP_GATEWAY_TOKEN` periodically.
 - Keep optional services disabled unless needed.
