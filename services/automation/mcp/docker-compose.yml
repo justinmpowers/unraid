@@ -34,8 +34,10 @@ services:
     - mcp-github
     - mcp-postgres
     - mcp-fetch
+    - mcp-nextcloud
     networks:
     - internal_net
+    - mcp_nextcloud_net
     # No host port needed: Traefik reaches the gateway over internal_net.
     # For a local probe without Traefik, uncomment to bind loopback only.
     # ports:
@@ -259,6 +261,36 @@ services:
     networks:
     - internal_net
 
+  # Nextcloud (files, notes, calendar, contacts, ...) as a single user.
+  # Speaks streamable HTTP natively on :8000/mcp, so no supergateway wrapper.
+  # It has no client authentication of its own in this mode: anyone who can
+  # reach port 8000 acts as NEXTCLOUD_USERNAME. It therefore sits on a
+  # stack-local network shared only with the gateway, not on internal_net.
+  mcp-nextcloud:
+    image: ghcr.io/cbcoutinho/nextcloud-mcp-server:0.315.0
+    container_name: mcp-nextcloud
+    restart: unless-stopped
+    environment:
+    - MCP_DEPLOYMENT_MODE=single_user_basic
+    # Use the public hostname, not http://Nextcloud:80 - Nextcloud rejects
+    # requests whose Host is not in its trusted_domains.
+    - NEXTCLOUD_HOST=https://nextcloud.${DOMAIN}
+    - NEXTCLOUD_USERNAME=${MCP_NEXTCLOUD_USERNAME}
+    - NEXTCLOUD_PASSWORD=${MCP_NEXTCLOUD_APP_PASSWORD}
+    - MCP_DISABLED_TOOLS=${MCP_NEXTCLOUD_DISABLED_TOOLS:-}
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -fsS http://127.0.0.1:8000/health/live || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    networks:
+    - mcp_nextcloud_net
+    security_opt:
+    - no-new-privileges:true
+
   # Optional phase-2 servers (disabled unless profile is enabled)
   mcp-sqlite:
     image: supercorp/supergateway:uvx
@@ -340,6 +372,9 @@ services:
     - internal_net
 
 networks:
+  # Stack-local: only the gateway may reach mcp-nextcloud, which has no auth.
+  mcp_nextcloud_net:
+    name: mcp_nextcloud_net
   internal_net:
     external: true
   db_net:

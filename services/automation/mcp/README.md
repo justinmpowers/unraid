@@ -11,6 +11,7 @@ Core services (enabled by default):
 - mcp-github
 - mcp-postgres
 - mcp-fetch
+- mcp-nextcloud ([nextcloud-mcp-server](https://github.com/cbcoutinho/nextcloud-mcp-server))
 
 Optional services (enabled with profile `optional`):
 - mcp-sqlite
@@ -44,6 +45,11 @@ Copy values from `.env.example` into your root `.env`:
 - `MCP_MODELS_PATH`
 - `MCP_GITHUB_TOKEN`
 - `MCP_POSTGRES_URL`
+- `MCP_NEXTCLOUD_USERNAME`
+- `MCP_NEXTCLOUD_APP_PASSWORD` (an app password, not the login password)
+
+Optional core variables:
+- `MCP_NEXTCLOUD_DISABLED_TOOLS` (comma-separated tool names to remove)
 
 Optional profile variables:
 - `MCP_SQLITE_HOST_DIR`
@@ -140,6 +146,7 @@ Examples:
 - `/github/mcp`
 - `/postgres/mcp`
 - `/fetch/mcp`
+- `/nextcloud/mcp`
 
 Postgres fanout endpoints (profile `postgres-all`):
 - `/postgres-manyfold/mcp`
@@ -186,7 +193,11 @@ as `"Bearer "`. Verify with
 
 ## Security Notes
 
-- Keep this stack on `internal_net` only.
+- Keep this stack on `internal_net` only. The exception is `mcp-nextcloud`: it
+  has no client authentication, so it is on `mcp_nextcloud_net`, which only the
+  gateway shares.
+- `mcp-nextcloud` has the full read/write access of its Nextcloud user. Use a
+  dedicated user or `MCP_NEXTCLOUD_DISABLED_TOOLS` to narrow it.
 - Use read-only credentials where possible (GitHub token, Postgres user).
 - Rotate `MCP_GATEWAY_TOKEN` periodically.
 - Keep optional services disabled unless needed.
