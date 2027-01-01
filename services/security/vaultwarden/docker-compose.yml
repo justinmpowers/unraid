@@ -4,12 +4,12 @@ services:
     container_name: vaultwarden
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=vaultwarden
     - WEBSOCKET_ENABLED=true
-    - DOMAIN=https://vaultwarden.${DOMAIN}
+    - DOMAIN=https://vaultwarden.${DOMAIN:-azuleluna.xyz}
     - ADMIN_TOKEN=${VAULTWARDEN_ADMIN_TOKEN}
     - SMTP_HOST=${AUTHENTIK_EMAIL_HOST}
     - SMTP_FROM=${AUTHENTIK_EMAIL_FROM}
@@ -30,10 +30,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.vaultwarden.rule=Host(`vaultwarden.${DOMAIN}`)
+    - traefik.http.routers.vaultwarden.rule=Host(`vaultwarden.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.vaultwarden.entrypoints=web
     - traefik.http.routers.vaultwarden.middlewares=crowdsec@file
-    - traefik.http.routers.vaultwarden-lan.rule=Host(`vaultwarden.${DOMAIN}`)
+    - traefik.http.routers.vaultwarden-lan.rule=Host(`vaultwarden.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.vaultwarden-lan.entrypoints=websecure
     - traefik.http.routers.vaultwarden-lan.service=vaultwarden
     - traefik.http.routers.vaultwarden-lan.middlewares=crowdsec@file
@@ -43,7 +43,7 @@ services:
     - kuma.vaultwarden.http.interval=60
     - 'kuma.vaultwarden.http.tag_names=[{"name":"tag_security"},{"name":"tag_passwords"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/vaultwarden-icon.png
-    - net.unraid.docker.webui=http://vaultwarden.${DOMAIN}
+    - net.unraid.docker.webui=http://vaultwarden.${DOMAIN:-azuleluna.xyz}
     networks:
     - internal_net
 networks:

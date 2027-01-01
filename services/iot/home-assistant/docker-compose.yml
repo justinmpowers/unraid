@@ -4,7 +4,7 @@ services:
     container_name: Home-Assistant-Container
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=Home-Assistant-Container
@@ -17,9 +17,9 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=iot_net
-    - traefik.http.routers.homeassistant.rule=Host(`homeassistant.${DOMAIN}`)
+    - traefik.http.routers.homeassistant.rule=Host(`homeassistant.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.homeassistant.entrypoints=web
-    - traefik.http.routers.homeassistant-lan.rule=Host(`homeassistant.${DOMAIN}`)
+    - traefik.http.routers.homeassistant-lan.rule=Host(`homeassistant.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.homeassistant-lan.entrypoints=websecure
     - traefik.http.routers.homeassistant-lan.service=homeassistant
     - traefik.http.services.homeassistant.loadbalancer.server.port=8123
@@ -29,7 +29,7 @@ services:
     - kuma.homeassistant.keyword.interval=60
     - 'kuma.homeassistant.keyword.tag_names=[{"name":"tag_iot"},{"name":"tag_smart-home"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/home-assistant-icon.png
-    - net.unraid.docker.webui=http://homeassistant.${DOMAIN}
+    - net.unraid.docker.webui=http://homeassistant.${DOMAIN:-azuleluna.xyz}
     deploy:
       resources:
         limits:
@@ -51,7 +51,7 @@ services:
     - --primary-interface
     - eth1
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=matter-server
@@ -91,7 +91,7 @@ services:
     - --download-dir
     - /data
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=wyoming-whisper
@@ -126,7 +126,7 @@ services:
     - --download-dir
     - /data
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=wyoming-piper
@@ -155,7 +155,7 @@ services:
     container_name: meross-local-broker
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=meross-local-broker
@@ -190,10 +190,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=iot_net
-    - traefik.http.routers.meross.rule=Host(`meross.${DOMAIN}`)
+    - traefik.http.routers.meross.rule=Host(`meross.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.meross.entrypoints=web
     - traefik.http.routers.meross.middlewares=crowdsec@file,authentik@file
-    - traefik.http.routers.meross-lan.rule=Host(`meross.${DOMAIN}`)
+    - traefik.http.routers.meross-lan.rule=Host(`meross.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.meross-lan.entrypoints=websecure
     - traefik.http.routers.meross-lan.service=meross
     - traefik.http.routers.meross-lan.middlewares=crowdsec@file,authentik@file
@@ -203,7 +203,7 @@ services:
     - kuma.meross_broker.port.port=2001
     - kuma.meross_broker.port.interval=60
     - 'kuma.meross_broker.port.tag_names=[{"name":"tag_iot"},{"name":"tag_mqtt"}]'
-    - net.unraid.docker.webui=http://meross.${DOMAIN}
+    - net.unraid.docker.webui=http://meross.${DOMAIN:-azuleluna.xyz}
     networks:
     - iot_net
 configs:

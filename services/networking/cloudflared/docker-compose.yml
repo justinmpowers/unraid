@@ -4,13 +4,13 @@ services:
     container_name: Unraid-Cloudflared-Tunnel
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=Unraid-Cloudflared-Tunnel
     command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
     volumes:
-    - ${APPDATA_PATH}/cloudflared:/etc/cloudflared
+    - ${APPDATA_PATH:-/mnt/user/appdata}/cloudflared:/etc/cloudflared
     deploy:
       resources:
         limits:

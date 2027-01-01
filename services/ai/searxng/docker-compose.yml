@@ -12,14 +12,14 @@ services:
       - SETGID
       - SETUID
     environment:
-      - TZ=${TZ}
+      - TZ=${TZ:-America/New_York}
       - HOST_OS=Unraid
-      - HOST_HOSTNAME=${HOST_HOSTNAME}
+      - HOST_HOSTNAME=${HOST_HOSTNAME:-JP-Dell}
       - HOST_CONTAINERNAME=searxng
-      - SEARXNG_BASE_URL=https://search.${DOMAIN}/
+      - SEARXNG_BASE_URL=https://search.${DOMAIN:-azuleluna.xyz}/
       - SEARXNG_SECRET=${SEARXNG_SECRET}
     volumes:
-      - ${APPDATA_PATH}/searxng:/etc/searxng
+      - ${APPDATA_PATH:-/mnt/user/appdata}/searxng:/etc/searxng
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/healthz || exit 1"]
       interval: 30s
@@ -29,10 +29,10 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=internal_net
-      - traefik.http.routers.searxng.rule=Host(`search.${DOMAIN}`)
+      - traefik.http.routers.searxng.rule=Host(`search.${DOMAIN:-azuleluna.xyz}`)
       - traefik.http.routers.searxng.entrypoints=web
       - traefik.http.routers.searxng.middlewares=crowdsec@file
-      - traefik.http.routers.searxng-lan.rule=Host(`search.${DOMAIN}`)
+      - traefik.http.routers.searxng-lan.rule=Host(`search.${DOMAIN:-azuleluna.xyz}`)
       - traefik.http.routers.searxng-lan.entrypoints=websecure
       - traefik.http.routers.searxng-lan.service=searxng
       - traefik.http.routers.searxng-lan.middlewares=crowdsec@file
@@ -42,7 +42,7 @@ services:
       - kuma.searxng.http.interval=60
       - 'kuma.searxng.http.tag_names=[{"name":"tag_ai"},{"name":"tag_search"}]'
       - net.unraid.docker.icon=https://raw.githubusercontent.com/searxng/searxng/master/src/brand/searxng-wordmark.svg
-      - net.unraid.docker.webui=http://search.${DOMAIN}
+      - net.unraid.docker.webui=http://search.${DOMAIN:-azuleluna.xyz}
     deploy:
       resources:
         limits:

@@ -18,7 +18,7 @@ services:
         ports:
         - "5520:5520/udp"
         volumes:
-        - ${APPDATA_PATH}/hytale/data:/home/container
+        - ${APPDATA_PATH:-/mnt/user/appdata}/hytale/data:/home/container
         - /etc/machine-id:/etc/machine-id:ro
         labels:
         - kuma.hytale.docker.name=Hytale Game Server

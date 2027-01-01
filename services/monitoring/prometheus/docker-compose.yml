@@ -4,7 +4,7 @@ services:
     container_name: prometheus
     restart: unless-stopped
     environment:
-      - TZ=${TZ}
+      - TZ=${TZ:-America/New_York}
       - HOST_OS=Unraid
       - HOST_HOSTNAME=JP-Dell
       - HOST_CONTAINERNAME=prometheus
@@ -17,17 +17,17 @@ services:
       - --web.enable-lifecycle
       # Alloy pushes scraped metrics here (services/monitoring/alloy).
       - --web.enable-remote-write-receiver
-      - --web.external-url=https://prometheus.${DOMAIN}
+      - --web.external-url=https://prometheus.${DOMAIN:-azuleluna.xyz}
     volumes:
-      - ${OBSERVABILITY_PATH}/prometheus/config:/etc/prometheus
-      - ${OBSERVABILITY_PATH}/prometheus/data:/prometheus
+      - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/prometheus/config:/etc/prometheus
+      - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/prometheus/data:/prometheus
     labels:
       - traefik.enable=true
       - traefik.docker.network=monitoring_net
-      - traefik.http.routers.prometheus.rule=Host(`prometheus.${DOMAIN}`)
+      - traefik.http.routers.prometheus.rule=Host(`prometheus.${DOMAIN:-azuleluna.xyz}`)
       - traefik.http.routers.prometheus.entrypoints=web
       - traefik.http.routers.prometheus.middlewares=crowdsec@file,authentik@file
-      - traefik.http.routers.prometheus-lan.rule=Host(`prometheus.${DOMAIN}`)
+      - traefik.http.routers.prometheus-lan.rule=Host(`prometheus.${DOMAIN:-azuleluna.xyz}`)
       - traefik.http.routers.prometheus-lan.entrypoints=websecure
       - traefik.http.routers.prometheus-lan.service=prometheus
       - traefik.http.routers.prometheus-lan.middlewares=crowdsec@file,authentik@file
@@ -37,10 +37,10 @@ services:
       - kuma.prometheus.http.interval=60
       - 'kuma.prometheus.http.tag_names=[{"name":"tag_monitoring"},{"name":"tag_metrics"}]'
       - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/prometheus-icon.png
-      - net.unraid.docker.webui=http://prometheus.${DOMAIN}
+      - net.unraid.docker.webui=http://prometheus.${DOMAIN:-azuleluna.xyz}
     networks:
       - monitoring_net
-    user: ${PUID}:${PGID}
+    user: ${PUID:-99}:${PGID:-100}
 
 networks:
   monitoring_net:

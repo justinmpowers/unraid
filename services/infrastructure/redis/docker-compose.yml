@@ -9,7 +9,7 @@ services:
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=Redis
     volumes:
-    - ${CACHE_PATH}/redis:/data
+    - ${CACHE_PATH:-/mnt/cache}/redis:/data
     networks:
     - db_net
     healthcheck:

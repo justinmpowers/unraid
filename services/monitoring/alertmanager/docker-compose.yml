@@ -4,26 +4,26 @@ services:
     container_name: alertmanager
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=alertmanager
     command:
     - --config.file=/etc/alertmanager/alertmanager.yml
     - --storage.path=/alertmanager
-    - --web.external-url=https://alertmanager.${DOMAIN}
+    - --web.external-url=https://alertmanager.${DOMAIN:-azuleluna.xyz}
     # Copy alertmanager.yml from this folder to ${OBSERVABILITY_PATH}/alertmanager/config/,
     # and put the ntfy access token in ${OBSERVABILITY_PATH}/alertmanager/config/ntfy_token.
     volumes:
-    - ${OBSERVABILITY_PATH}/alertmanager/config:/etc/alertmanager:ro
-    - ${OBSERVABILITY_PATH}/alertmanager/data:/alertmanager
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/alertmanager/config:/etc/alertmanager:ro
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/alertmanager/data:/alertmanager
     labels:
     - traefik.enable=true
     - traefik.docker.network=monitoring_net
-    - traefik.http.routers.alertmanager.rule=Host(`alertmanager.${DOMAIN}`)
+    - traefik.http.routers.alertmanager.rule=Host(`alertmanager.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.alertmanager.entrypoints=web
     - traefik.http.routers.alertmanager.middlewares=crowdsec@file,authentik@file
-    - traefik.http.routers.alertmanager-lan.rule=Host(`alertmanager.${DOMAIN}`)
+    - traefik.http.routers.alertmanager-lan.rule=Host(`alertmanager.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.alertmanager-lan.entrypoints=websecure
     - traefik.http.routers.alertmanager-lan.service=alertmanager
     - traefik.http.routers.alertmanager-lan.middlewares=crowdsec@file,authentik@file
@@ -33,10 +33,10 @@ services:
     - kuma.alertmanager.http.interval=60
     - 'kuma.alertmanager.http.tag_names=[{"name":"tag_monitoring"},{"name":"tag_metrics"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/prometheus-icon.png
-    - net.unraid.docker.webui=http://alertmanager.${DOMAIN}
+    - net.unraid.docker.webui=http://alertmanager.${DOMAIN:-azuleluna.xyz}
     networks:
     - monitoring_net
-    user: ${PUID}:${PGID}
+    user: ${PUID:-99}:${PGID:-100}
     deploy:
       resources:
         limits:

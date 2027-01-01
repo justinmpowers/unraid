@@ -22,7 +22,7 @@ services:
     <<: *patreon-dl
     container_name: patreon-dl-download
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOME=/tmp
     - MODE=download-cron
     - CRON_SCHEDULE=${PATREON_DL_CRON_SCHEDULE:-0 12 * * *}
@@ -30,7 +30,7 @@ services:
     - LOG_LEVEL=${PATREON_DL_LOG_LEVEL:-info}
     volumes:
     - type: bind
-      source: ${APPDATA_PATH}/patreon-dl/main.conf
+      source: ${APPDATA_PATH:-/mnt/user/appdata}/patreon-dl/main.conf
       target: /config/main.conf
       read_only: true
       bind:
@@ -55,7 +55,7 @@ services:
     <<: *patreon-dl
     container_name: patreon-dl-server
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOME=/tmp
     - MODE=server
     - LOG_LEVEL=${PATREON_DL_LOG_LEVEL:-info}
@@ -76,10 +76,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.patreon-dl.rule=Host(`patreon.${DOMAIN}`)
+    - traefik.http.routers.patreon-dl.rule=Host(`patreon.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.patreon-dl.entrypoints=web
     - traefik.http.routers.patreon-dl.middlewares=crowdsec@file,authentik@file
-    - traefik.http.routers.patreon-dl-lan.rule=Host(`patreon.${DOMAIN}`)
+    - traefik.http.routers.patreon-dl-lan.rule=Host(`patreon.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.patreon-dl-lan.entrypoints=websecure
     - traefik.http.routers.patreon-dl-lan.service=patreon-dl
     - traefik.http.routers.patreon-dl-lan.middlewares=crowdsec@file,authentik@file
@@ -89,7 +89,7 @@ services:
     - kuma.patreon-dl.http.interval=60
     - 'kuma.patreon-dl.http.tag_names=[{"name":"tag_media"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/patreon.png
-    - net.unraid.docker.webui=http://patreon.${DOMAIN}
+    - net.unraid.docker.webui=http://patreon.${DOMAIN:-azuleluna.xyz}
 
 networks:
   internal_net:

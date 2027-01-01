@@ -4,7 +4,7 @@ services:
     container_name: crafty
     restart: unless-stopped
     environment:
-      - TZ=${TZ}
+      - TZ=${TZ:-America/New_York}
     # The web UI (HTTPS 8443, self-signed) is not published. Traefik reaches it on internal_net at
     # https://crafty:8443, through the file-provider route described in the README.
     ports:
@@ -12,12 +12,12 @@ services:
       - "25565-25570:25565-25570"
     volumes:
       # Worlds and mods on the SSD cache pool (direct path), out of the Mover's reach.
-      - ${CACHE_PATH}/crafty/config:/crafty/app/config
-      - ${CACHE_PATH}/crafty/servers:/crafty/servers
-      - ${CACHE_PATH}/crafty/backups:/crafty/backups
-      - ${CACHE_PATH}/crafty/logs:/crafty/logs
+      - ${CACHE_PATH:-/mnt/cache}/crafty/config:/crafty/app/config
+      - ${CACHE_PATH:-/mnt/cache}/crafty/servers:/crafty/servers
+      - ${CACHE_PATH:-/mnt/cache}/crafty/backups:/crafty/backups
+      - ${CACHE_PATH:-/mnt/cache}/crafty/logs:/crafty/logs
       # Drop a server pack (zip or folder) here, then use Import in Crafty.
-      - ${CACHE_PATH}/crafty/import:/crafty/import
+      - ${CACHE_PATH:-/mnt/cache}/crafty/import:/crafty/import
     labels:
       - kuma.crafty.docker.name=Crafty Controller
       - kuma.crafty.docker.docker_container=crafty
@@ -25,7 +25,7 @@ services:
       - kuma.crafty.docker.interval=60
       - 'kuma.crafty.docker.tag_names=[{"name":"tag_gaming"},{"name":"tag_server"}]'
       - net.unraid.docker.icon=https://gitlab.com/crafty-controller/crafty-4/-/raw/master/app/frontend/static/assets/images/logo_long.svg
-      - net.unraid.docker.webui=https://crafty.${DOMAIN}
+      - net.unraid.docker.webui=https://crafty.${DOMAIN:-azuleluna.xyz}
     deploy:
       resources:
         limits:

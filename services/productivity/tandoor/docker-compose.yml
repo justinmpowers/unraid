@@ -4,7 +4,7 @@ services:
     container_name: tandoor
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=tandoor
@@ -29,8 +29,8 @@ services:
     - COMMENT_PREF_DEFAULT=1
     - SHOPPING_MIN_AUTOSYNC_INTERVAL=5
     volumes:
-    - ${APPDATA_PATH}/tandoor/staticfiles:/opt/recipes/staticfiles
-    - ${APPDATA_PATH}/tandoor/mediafiles:/opt/recipes/mediafiles
+    - ${APPDATA_PATH:-/mnt/user/appdata}/tandoor/staticfiles:/opt/recipes/staticfiles
+    - ${APPDATA_PATH:-/mnt/user/appdata}/tandoor/mediafiles:/opt/recipes/mediafiles
     deploy:
       resources:
         limits:
@@ -47,10 +47,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.tandoor.rule=Host(`tandoor.${DOMAIN}`)
+    - traefik.http.routers.tandoor.rule=Host(`tandoor.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.tandoor.entrypoints=web
     - traefik.http.routers.tandoor.middlewares=crowdsec@file
-    - traefik.http.routers.tandoor-lan.rule=Host(`tandoor.${DOMAIN}`)
+    - traefik.http.routers.tandoor-lan.rule=Host(`tandoor.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.tandoor-lan.entrypoints=websecure
     - traefik.http.routers.tandoor-lan.service=tandoor
     - traefik.http.routers.tandoor-lan.middlewares=crowdsec@file
@@ -61,13 +61,13 @@ services:
     - kuma.tandoor.keyword.interval=60
     - 'kuma.tandoor.keyword.tag_names=[{"name":"tag_productivity"},{"name":"tag_recipes"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/tandoor-icon.png
-    - net.unraid.docker.webui=http://tandoor.${DOMAIN}
+    - net.unraid.docker.webui=http://tandoor.${DOMAIN:-azuleluna.xyz}
   tandoor-postgres:
     image: postgres:18.7
     container_name: tandoor-postgres
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=tandoor-postgres
@@ -103,7 +103,7 @@ volumes:
     driver_opts:
       type: none
       o: bind
-      device: ${CACHE_PATH}/tandoor/pg18
+      device: ${CACHE_PATH:-/mnt/cache}/tandoor/pg18
 networks:
   internal_net:
     external: true

@@ -4,12 +4,12 @@ services:
     container_name: UptimeKuma
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=UptimeKuma
     volumes:
-    - ${OBSERVABILITY_PATH}/uptimekuma:/app/data
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/uptimekuma:/app/data
     - /var/run/docker.sock:/var/run/docker.sock:ro
     deploy:
       resources:
@@ -22,10 +22,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=monitoring_net
-    - traefik.http.routers.uptimekuma.rule=Host(`uptime.${DOMAIN}`)
+    - traefik.http.routers.uptimekuma.rule=Host(`uptime.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.uptimekuma.entrypoints=web
     - traefik.http.routers.uptimekuma.middlewares=crowdsec@file
-    - traefik.http.routers.uptimekuma-lan.rule=Host(`uptime.${DOMAIN}`)
+    - traefik.http.routers.uptimekuma-lan.rule=Host(`uptime.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.uptimekuma-lan.entrypoints=websecure
     - traefik.http.routers.uptimekuma-lan.service=uptimekuma
     - traefik.http.routers.uptimekuma-lan.middlewares=crowdsec@file
@@ -46,7 +46,7 @@ services:
     container_name: AutoKuma
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=AutoKuma
@@ -164,7 +164,7 @@ services:
     - kuma.tag_workflows.tag.name=workflows
     - 'kuma.tag_workflows.tag.color=#4B5563'
     volumes:
-    - ${OBSERVABILITY_PATH}/autokuma:/data
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/autokuma:/data
     - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
     - monitoring_net

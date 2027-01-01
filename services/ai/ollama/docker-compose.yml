@@ -7,9 +7,9 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
-      - TZ=${TZ}
+      - TZ=${TZ:-America/New_York}
       - HOST_OS=Unraid
-      - HOST_HOSTNAME=${HOST_HOSTNAME}
+      - HOST_HOSTNAME=${HOST_HOSTNAME:-JP-Dell}
       - HOST_CONTAINERNAME=ollama
       - NVIDIA_VISIBLE_DEVICES=GPU-6842393f-bba6-90d5-3a23-080b8836a794
       - NVIDIA_DRIVER_CAPABILITIES=compute,utility
@@ -20,7 +20,7 @@ services:
     volumes:
       # Models live on the SSD cache pool (direct path, bypasses the user-share
       # FUSE layer) for fast loading into VRAM — same convention as the DBs.
-      - ${CACHE_PATH}/ollama:/root/.ollama
+      - ${CACHE_PATH:-/mnt/cache}/ollama:/root/.ollama
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:

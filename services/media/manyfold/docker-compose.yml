@@ -7,9 +7,9 @@ services:
     - manyfold-postgres
     - manyfold-redis
     environment:
-    - TZ=${TZ}
-    - PUID=${PUID}
-    - PGID=${PGID}
+    - TZ=${TZ:-America/New_York}
+    - PUID=${PUID:-99}
+    - PGID=${PGID:-100}
     - SECRET_KEY_BASE=${MANYFOLD_SECRET_KEY_BASE}
     - DATABASE_ADAPTER=${MANYFOLD_DATABASE_ADAPTER}
     - DATABASE_HOST=${MANYFOLD_DATABASE_HOST}
@@ -44,10 +44,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=public_net
-    - traefik.http.routers.manyfold.rule=Host(`manyfold.${DOMAIN}`)
+    - traefik.http.routers.manyfold.rule=Host(`manyfold.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.manyfold.entrypoints=web
     - traefik.http.routers.manyfold.middlewares=crowdsec@file
-    - traefik.http.routers.manyfold-lan.rule=Host(`manyfold.${DOMAIN}`)
+    - traefik.http.routers.manyfold-lan.rule=Host(`manyfold.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.manyfold-lan.entrypoints=websecure
     - traefik.http.routers.manyfold-lan.service=manyfold
     - traefik.http.routers.manyfold-lan.middlewares=crowdsec@file
@@ -56,20 +56,20 @@ services:
     - kuma.manyfold.http.url=http://manyfold:3214/health
     - kuma.manyfold.http.interval=60
     - 'kuma.manyfold.http.tag_names=[{"name":"tag_media"},{"name":"tag_3d"},{"name":"tag_library"}]'
-    - net.unraid.docker.webui=http://manyfold.${DOMAIN}
+    - net.unraid.docker.webui=http://manyfold.${DOMAIN:-azuleluna.xyz}
 
   manyfold-postgres:
     image: postgres:18.7
     container_name: manyfold-postgres
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - POSTGRES_DB=${MANYFOLD_DATABASE_NAME}
     - POSTGRES_USER=${MANYFOLD_DATABASE_USER}
     - POSTGRES_PASSWORD=${MANYFOLD_DATABASE_PASSWORD}
     - PGDATA=/var/lib/postgresql/18/main
     volumes:
-    - ${APPDATA_PATH}/manyfold/postgres:/var/lib/postgresql
+    - ${APPDATA_PATH:-/mnt/user/appdata}/manyfold/postgres:/var/lib/postgresql
     healthcheck:
       test:
       - CMD-SHELL
@@ -89,7 +89,7 @@ services:
     - --appendonly
     - yes
     volumes:
-    - ${APPDATA_PATH}/manyfold/redis:/data
+    - ${APPDATA_PATH:-/mnt/user/appdata}/manyfold/redis:/data
     healthcheck:
       test:
       - CMD

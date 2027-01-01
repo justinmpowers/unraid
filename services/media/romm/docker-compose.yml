@@ -4,7 +4,7 @@ services:
     container_name: romm
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=romm
@@ -16,10 +16,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.romm.rule=Host(`romm.${DOMAIN}`)
+    - traefik.http.routers.romm.rule=Host(`romm.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.romm.entrypoints=web
     - traefik.http.routers.romm.middlewares=crowdsec@file
-    - traefik.http.routers.romm-lan.rule=Host(`romm.${DOMAIN}`)
+    - traefik.http.routers.romm-lan.rule=Host(`romm.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.romm-lan.entrypoints=websecure
     - traefik.http.routers.romm-lan.service=romm
     - traefik.http.routers.romm-lan.middlewares=crowdsec@file
@@ -30,7 +30,7 @@ services:
     - kuma.romm.keyword.interval=60
     - 'kuma.romm.keyword.tag_names=[{"name":"tag_media"},{"name":"tag_gaming"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/romm-icon.png
-    - net.unraid.docker.webui=http://romm.${DOMAIN}
+    - net.unraid.docker.webui=http://romm.${DOMAIN:-azuleluna.xyz}
     volumes:
     - ${ROMM_PATH}/romm/resources:/romm/resources
     - ${ROMM_PATH}/romm/config:/romm/config
@@ -53,7 +53,7 @@ services:
     container_name: romm-MariaDB-Official
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=romm-MariaDB-Official
