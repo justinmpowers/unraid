@@ -12,13 +12,13 @@ services:
       POSTGRES_USER: j3d_user
       POSTGRES_PASSWORD: ${J3D_DB_PASSWORD:-changeme}
       POSTGRES_INITDB_ARGS: "-E UTF8"
-      TZ: ${TZ}
+      TZ: ${TZ:-America/New_York}
       HOST_OS: Unraid
-      HOST_HOSTNAME: ${HOST_HOSTNAME}
+      HOST_HOSTNAME: ${HOST_HOSTNAME:-JP-Dell}
       HOST_CONTAINERNAME: j3d-postgres
     volumes:
-      - ${APPDATA_PATH}/j3d/postgres/data:/var/lib/postgresql
-      - ${APPDATA_PATH}/j3d/postgres/backups:/backups
+      - ${APPDATA_PATH:-/mnt/user/appdata}/j3d/postgres/data:/var/lib/postgresql
+      - ${APPDATA_PATH:-/mnt/user/appdata}/j3d/postgres/backups:/backups
     ports:
       - "5435:5432"
     healthcheck:
@@ -68,14 +68,14 @@ services:
       AUTO_MIGRATE: "1"
 
       # Unraid environment
-      TZ: ${TZ}
+      TZ: ${TZ:-America/New_York}
       HOST_OS: Unraid
-      HOST_HOSTNAME: ${HOST_HOSTNAME}
+      HOST_HOSTNAME: ${HOST_HOSTNAME:-JP-Dell}
       HOST_CONTAINERNAME: print-ops-backend
       MIGRATIONS_DIR: /tmp/migrations
     volumes:
-      - ${APPDATA_PATH}/j3d/backend:/app/instance
-      - ${APPDATA_PATH}/j3d/uploads:/app/instance/uploads
+      - ${APPDATA_PATH:-/mnt/user/appdata}/j3d/backend:/app/instance
+      - ${APPDATA_PATH:-/mnt/user/appdata}/j3d/uploads:/app/instance/uploads
     deploy:
       resources:
         limits:
@@ -87,10 +87,10 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=internal_net
-      - traefik.http.routers.print-ops-backend.rule=Host(`j3d.${DOMAIN}`) && PathPrefix(`/api`)
+      - traefik.http.routers.print-ops-backend.rule=Host(`j3d.${DOMAIN:-azuleluna.xyz}`) && PathPrefix(`/api`)
       - traefik.http.routers.print-ops-backend.entrypoints=web
       - traefik.http.routers.print-ops-backend.middlewares=crowdsec@file
-      - traefik.http.routers.print-ops-backend-lan.rule=Host(`j3d.${DOMAIN}`) && PathPrefix(`/api`)
+      - traefik.http.routers.print-ops-backend-lan.rule=Host(`j3d.${DOMAIN:-azuleluna.xyz}`) && PathPrefix(`/api`)
       - traefik.http.routers.print-ops-backend-lan.entrypoints=websecure
       - traefik.http.routers.print-ops-backend-lan.service=print-ops-backend
       - traefik.http.routers.print-ops-backend-lan.middlewares=crowdsec@file
@@ -100,7 +100,7 @@ services:
       - kuma.backend.http.interval=60
       - 'kuma.backend.http.tag_names=[{"name":"tag_j3d"},{"name":"tag_api"}]'
       - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/flask-icon.png
-      - net.unraid.docker.webui=http://j3d.${DOMAIN}
+      - net.unraid.docker.webui=http://j3d.${DOMAIN:-azuleluna.xyz}
     networks:
       - internal_net
       - db_net
@@ -113,7 +113,7 @@ services:
     depends_on:
       - print-ops-backend
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:-America/New_York}
     deploy:
       resources:
         limits:
@@ -129,10 +129,10 @@ services:
       - 'kuma.frontend.http.tag_names=[{"name":"tag_print-ops"},{"name":"tag_web"}]'
       - traefik.enable=true
       - traefik.docker.network=internal_net
-      - traefik.http.routers.print-ops-frontend.rule=Host(`j3d.${DOMAIN}`)
+      - traefik.http.routers.print-ops-frontend.rule=Host(`j3d.${DOMAIN:-azuleluna.xyz}`)
       - traefik.http.routers.print-ops-frontend.entrypoints=web
       - traefik.http.routers.print-ops-frontend.middlewares=crowdsec@file
-      - traefik.http.routers.print-ops-frontend-lan.rule=Host(`j3d.${DOMAIN}`)
+      - traefik.http.routers.print-ops-frontend-lan.rule=Host(`j3d.${DOMAIN:-azuleluna.xyz}`)
       - traefik.http.routers.print-ops-frontend-lan.entrypoints=websecure
       - traefik.http.routers.print-ops-frontend-lan.service=print-ops-frontend
       - traefik.http.routers.print-ops-frontend-lan.middlewares=crowdsec@file

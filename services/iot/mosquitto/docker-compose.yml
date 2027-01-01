@@ -4,14 +4,14 @@ services:
     container_name: mosquitto
     restart: unless-stopped
     environment:
-      - TZ=${TZ}
+      - TZ=${TZ:-America/New_York}
       - HOST_OS=Unraid
       - HOST_HOSTNAME=JP-Dell
       - HOST_CONTAINERNAME=mosquitto
     volumes:
-      - ${APPDATA_PATH}/mosquitto/config:/mosquitto/config
-      - ${APPDATA_PATH}/mosquitto/data:/mosquitto/data
-      - ${APPDATA_PATH}/mosquitto/log:/mosquitto/log
+      - ${APPDATA_PATH:-/mnt/user/appdata}/mosquitto/config:/mosquitto/config
+      - ${APPDATA_PATH:-/mnt/user/appdata}/mosquitto/data:/mosquitto/data
+      - ${APPDATA_PATH:-/mnt/user/appdata}/mosquitto/log:/mosquitto/log
     ports:
       - 1883:1883
       - 9001:9001
@@ -26,9 +26,9 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=iot_net
-      - traefik.http.routers.mosquitto.rule=Host(`mosquitto.${DOMAIN}`)
+      - traefik.http.routers.mosquitto.rule=Host(`mosquitto.${DOMAIN:-azuleluna.xyz}`)
       - traefik.http.routers.mosquitto.entrypoints=web
-      - traefik.http.routers.mosquitto-lan.rule=Host(`mosquitto.${DOMAIN}`)
+      - traefik.http.routers.mosquitto-lan.rule=Host(`mosquitto.${DOMAIN:-azuleluna.xyz}`)
       - traefik.http.routers.mosquitto-lan.entrypoints=websecure
       - traefik.http.routers.mosquitto-lan.service=mosquitto
       - traefik.http.services.mosquitto.loadbalancer.server.port=9001
@@ -41,7 +41,7 @@ services:
       - net.unraid.docker.webui=http://[IP]:[PORT:9001]
     networks:
       - iot_net
-    user: ${PUID}:${PGID}
+    user: ${PUID:-99}:${PGID:-100}
 networks:
   iot_net:
     external: true

@@ -4,14 +4,14 @@ services:
     container_name: portainer
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=portainer
     ports:
     - 8000:8000 # Edge Agent tunnel server
     volumes:
-    - ${APPDATA_PATH}/portainer:/data
+    - ${APPDATA_PATH:-/mnt/user/appdata}/portainer:/data
     - /var/run/docker.sock:/var/run/docker.sock:ro
     - /mnt/user/appdata/docker-compose:/compose:ro
     networks:
@@ -28,10 +28,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.portainer.rule=Host(`portainer.${DOMAIN}`)
+    - traefik.http.routers.portainer.rule=Host(`portainer.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.portainer.entrypoints=web
     - traefik.http.routers.portainer.middlewares=crowdsec@file
-    - traefik.http.routers.portainer-lan.rule=Host(`portainer.${DOMAIN}`)
+    - traefik.http.routers.portainer-lan.rule=Host(`portainer.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.portainer-lan.entrypoints=websecure
     - traefik.http.routers.portainer-lan.service=portainer
     - traefik.http.routers.portainer-lan.middlewares=crowdsec@file
@@ -42,7 +42,7 @@ services:
     - kuma.portainer.keyword.interval=60
     - 'kuma.portainer.keyword.tag_names=[{"name":"tag_utilities"},{"name":"tag_docker-management"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/portainer-icon.png
-    - net.unraid.docker.webui=http://portainer.${DOMAIN}
+    - net.unraid.docker.webui=http://portainer.${DOMAIN:-azuleluna.xyz}
     healthcheck:
       disable: true
     security_opt: []

@@ -4,20 +4,20 @@ services:
     container_name: GrafanaLoki
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=GrafanaLoki
     # Config comes from local-config.yaml in this folder, copied to ${OBSERVABILITY_PATH}/loki/config/.
     command: -config.file=/etc/loki/local-config.yaml
     volumes:
-    - ${OBSERVABILITY_PATH}/loki/config:/etc/loki
-    - ${OBSERVABILITY_PATH}/loki/data:/loki
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/loki/config:/etc/loki
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/loki/data:/loki
     ports:
     - 3100:3100
     networks:
     - monitoring_net
-    user: ${PUID}:${PGID}
+    user: ${PUID:-99}:${PGID:-100}
     deploy:
       resources:
         limits:

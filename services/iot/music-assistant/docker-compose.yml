@@ -8,13 +8,13 @@ services:
     # mDNS/multicast; this is why it can't join iot_net/traefik like the web UIs.
     network_mode: host
     environment:
-      - TZ=${TZ}
+      - TZ=${TZ:-America/New_York}
       - LOG_LEVEL=${MUSIC_ASSISTANT_LOG_LEVEL:-info}
       - HOST_OS=Unraid
       - HOST_HOSTNAME=JP-Dell
       - HOST_CONTAINERNAME=music-assistant
     volumes:
-      - ${APPDATA_PATH}/music-assistant:/data
+      - ${APPDATA_PATH:-/mnt/user/appdata}/music-assistant:/data
       - /etc/localtime:/etc/localtime:ro
     deploy:
       resources:

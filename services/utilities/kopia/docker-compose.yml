@@ -4,7 +4,7 @@ services:
     container_name: kopia-backblaze
     restart: unless-stopped
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:-America/New_York}
       KOPIA_PASSWORD: ${KOPIA_B2_PASSWORD}
       KOPIA_SERVER_USERNAME: ${KOPIA_B2_USERNAME}
       KOPIA_SERVER_PASSWORD: ${KOPIA_B2_PASSWORD}
@@ -15,14 +15,14 @@ services:
       KOPIA_B2_KEY: ${KOPIA_B2_KEY}
       KOPIA_B2_ENDPOINT: ${KOPIA_B2_ENDPOINT}
     volumes:
-    - ${APPDATA_PATH}/kopia/backblaze/config:/app/config
-    - ${APPDATA_PATH}/kopia/backblaze/cache:/app/cache
-    - ${APPDATA_PATH}/kopia/backblaze/logs:/app/logs
-    - ${APPDATA_PATH}/kopia/backblaze/repository:/repository
-    - ${APPDATA_PATH}/kopia/scripts:/app/scripts:ro
+    - ${APPDATA_PATH:-/mnt/user/appdata}/kopia/backblaze/config:/app/config
+    - ${APPDATA_PATH:-/mnt/user/appdata}/kopia/backblaze/cache:/app/cache
+    - ${APPDATA_PATH:-/mnt/user/appdata}/kopia/backblaze/logs:/app/logs
+    - ${APPDATA_PATH:-/mnt/user/appdata}/kopia/backblaze/repository:/repository
+    - ${APPDATA_PATH:-/mnt/user/appdata}/kopia/scripts:/app/scripts:ro
     - /mnt:/mnt:ro
     - /mnt/user:/data/user:ro
-    - ${APPDATA_PATH}/backups:/data/backups
+    - ${APPDATA_PATH:-/mnt/user/appdata}/backups:/data/backups
     - /usr/sbin/zfs:/usr/sbin/zfs:ro
     - /usr/sbin/zpool:/usr/sbin/zpool:ro
     - /sbin/mount:/sbin/mount:ro
@@ -67,10 +67,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.kopia-b2.rule=Host(`kopia-b2.${DOMAIN}`)
+    - traefik.http.routers.kopia-b2.rule=Host(`kopia-b2.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.kopia-b2.entrypoints=web
     - traefik.http.routers.kopia-b2.middlewares=crowdsec@file,authentik@file
-    - traefik.http.routers.kopia-b2-lan.rule=Host(`kopia-b2.${DOMAIN}`)
+    - traefik.http.routers.kopia-b2-lan.rule=Host(`kopia-b2.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.kopia-b2-lan.entrypoints=websecure
     - traefik.http.routers.kopia-b2-lan.service=kopia-b2
     - traefik.http.routers.kopia-b2-lan.middlewares=crowdsec@file,authentik@file
@@ -81,7 +81,7 @@ services:
     - kuma.kopia-backblaze.http.interval=60
     - 'kuma.kopia-backblaze.http.tag_names=[{"name":"tag_utilities"},{"name":"tag_backup"},{"name":"tag_backblaze"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/kopia-icon.png
-    - net.unraid.docker.webui=http://kopia-b2.${DOMAIN}
+    - net.unraid.docker.webui=http://kopia-b2.${DOMAIN:-azuleluna.xyz}
     networks:
     - internal_net
     # Reaches ntfy for snapshot failure notifications.
@@ -91,7 +91,7 @@ services:
     container_name: kopia-truenas
     restart: unless-stopped
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:-America/New_York}
       KOPIA_PASSWORD: ${KOPIA_TNAS_PASSWORD}
       KOPIA_SERVER_USERNAME: ${KOPIA_TNAS_USERNAME}
       KOPIA_SERVER_PASSWORD: ${KOPIA_TNAS_PASSWORD}
@@ -104,14 +104,14 @@ services:
       KOPIA_TNAS_SFTP_KEYFILE: /app/config/ssh/id_rsa
       KOPIA_TNAS_SFTP_KNOWN_HOSTS: /app/config/ssh/known_hosts
     volumes:
-    - ${APPDATA_PATH}/kopia/truenas/config:/app/config
-    - ${APPDATA_PATH}/kopia/truenas/cache:/app/cache
-    - ${APPDATA_PATH}/kopia/truenas/logs:/app/logs
-    - ${APPDATA_PATH}/kopia/truenas/repository:/repository
-    - ${APPDATA_PATH}/kopia/scripts:/app/scripts:ro
+    - ${APPDATA_PATH:-/mnt/user/appdata}/kopia/truenas/config:/app/config
+    - ${APPDATA_PATH:-/mnt/user/appdata}/kopia/truenas/cache:/app/cache
+    - ${APPDATA_PATH:-/mnt/user/appdata}/kopia/truenas/logs:/app/logs
+    - ${APPDATA_PATH:-/mnt/user/appdata}/kopia/truenas/repository:/repository
+    - ${APPDATA_PATH:-/mnt/user/appdata}/kopia/scripts:/app/scripts:ro
     - /mnt:/mnt:ro
     - /mnt/user:/data/user:ro
-    - ${APPDATA_PATH}/backups:/data/backups
+    - ${APPDATA_PATH:-/mnt/user/appdata}/backups:/data/backups
     - /usr/sbin/zfs:/usr/sbin/zfs:ro
     - /usr/sbin/zpool:/usr/sbin/zpool:ro
     - /sbin/mount:/sbin/mount:ro
@@ -165,16 +165,16 @@ services:
     - 'kuma.kopia-truenas.http.tag_names=[{"name":"tag_utilities"},{"name":"tag_backup"},{"name":"tag_truenas"}]'
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.kopia-local.rule=Host(`kopia-local.${DOMAIN}`)
+    - traefik.http.routers.kopia-local.rule=Host(`kopia-local.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.kopia-local.entrypoints=web
     - traefik.http.routers.kopia-local.middlewares=crowdsec@file,authentik@file
-    - traefik.http.routers.kopia-local-lan.rule=Host(`kopia-local.${DOMAIN}`)
+    - traefik.http.routers.kopia-local-lan.rule=Host(`kopia-local.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.kopia-local-lan.entrypoints=websecure
     - traefik.http.routers.kopia-local-lan.service=kopia-local
     - traefik.http.routers.kopia-local-lan.middlewares=crowdsec@file,authentik@file
     - traefik.http.services.kopia-local.loadbalancer.server.port=51515
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/kopia-icon.png
-    - net.unraid.docker.webui=http://kopia-local.${DOMAIN}
+    - net.unraid.docker.webui=http://kopia-local.${DOMAIN:-azuleluna.xyz}
     networks:
     - internal_net
     # Reaches ntfy for snapshot failure notifications.

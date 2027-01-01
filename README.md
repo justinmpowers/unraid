@@ -159,13 +159,29 @@ In Portainer → **Stacks → Add stack → Repository**:
 | **Branch** | `main` |
 | **Compose path** | `services/<category>/<name>/docker-compose.yml` |
 
-Then fill in the stack's **Environment variables** in the Portainer UI with whatever
-that compose file references as `${VAR}`. The `.env` files are gitignored (`*.env`),
-so they are **not** in the repo Portainer clones — a stack that needs variables and
-has none will silently substitute empty strings. To see what a given stack needs:
+Values shared by most stacks have defaults in the compose files, written as
+`${VAR:-default}`, so they do not need to be set in Portainer:
+
+| Variable | Default |
+|---|---|
+| `TZ` | `America/New_York` |
+| `DOMAIN` | `azuleluna.xyz` |
+| `APPDATA_PATH` | `/mnt/user/appdata` |
+| `CACHE_PATH` | `/mnt/cache` |
+| `OBSERVABILITY_PATH` | `/mnt/user/appdata/observability` |
+| `PUID` / `PGID` | `99` / `100` |
+| `HOST_HOSTNAME` | `JP-Dell` |
+
+A value set on the stack in Portainer overrides the default. Use the same defaults
+in new compose files, and never give a secret a default.
+
+Everything else, written as plain `${VAR}`, goes in the stack's **Environment
+variables** in the Portainer UI. The `.env` files are gitignored (`*.env`), so they
+are **not** in the repo Portainer clones, and a missing variable silently becomes an
+empty string. To list what a given stack still needs:
 
 ```bash
-grep -oE '\$\{[A-Za-z0-9_]+\}' services/<category>/<name>/docker-compose.yml | sort -u
+grep -v '^ *#' services/<category>/<name>/docker-compose.yml | grep -oE '\$\{[A-Za-z0-9_]+(:\?[^}]*)?\}' | sort -u
 ```
 
 `./scripts/generate-stack-envs.sh` is for local or non-Git deployments; it writes to

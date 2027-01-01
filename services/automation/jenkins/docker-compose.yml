@@ -6,7 +6,7 @@ services:
     ports:
     - 50000:50000
     volumes:
-    - ${APPDATA_PATH}/jenkins_home:/var/jenkins_home
+    - ${APPDATA_PATH:-/mnt/user/appdata}/jenkins_home:/var/jenkins_home
     environment:
     - JENKINS_OPTS=--httpPort=8080
     - DOCKER_HOST=tcp://docker-socket-proxy:2375
@@ -16,10 +16,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.jenkins.rule=Host(`jenkins.${DOMAIN}`)
+    - traefik.http.routers.jenkins.rule=Host(`jenkins.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.jenkins.entrypoints=web
     - traefik.http.routers.jenkins.middlewares=crowdsec@file,authentik@file
-    - traefik.http.routers.jenkins-lan.rule=Host(`jenkins.${DOMAIN}`)
+    - traefik.http.routers.jenkins-lan.rule=Host(`jenkins.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.jenkins-lan.entrypoints=websecure
     - traefik.http.routers.jenkins-lan.service=jenkins
     - traefik.http.routers.jenkins-lan.middlewares=crowdsec@file,authentik@file

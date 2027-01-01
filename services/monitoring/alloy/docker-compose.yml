@@ -4,7 +4,7 @@ services:
     container_name: GrafanaAlloy
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=GrafanaAlloy
@@ -15,10 +15,10 @@ services:
     - /etc/alloy/config.alloy
     # Copy config.alloy from this folder to ${OBSERVABILITY_PATH}/alloy/config/ before deploying.
     volumes:
-    - ${OBSERVABILITY_PATH}/alloy/config:/etc/alloy:ro
-    - ${OBSERVABILITY_PATH}/alloy/data:/var/lib/alloy/data
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/alloy/config:/etc/alloy:ro
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/alloy/data:/var/lib/alloy/data
     - /var/log:/host/var/log:ro
-    - ${APPDATA_PATH}/traefik/logs:/host/traefik-logs:ro
+    - ${APPDATA_PATH:-/mnt/user/appdata}/traefik/logs:/host/traefik-logs:ro
     - /var/run/docker.sock:/var/run/docker.sock:ro
     # node-exporter runs on the host network; reach it through the host gateway.
     extra_hosts:
@@ -26,10 +26,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=monitoring_net
-    - traefik.http.routers.alloy.rule=Host(`alloy.${DOMAIN}`)
+    - traefik.http.routers.alloy.rule=Host(`alloy.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.alloy.entrypoints=web
     - traefik.http.routers.alloy.middlewares=crowdsec@file,authentik@file
-    - traefik.http.routers.alloy-lan.rule=Host(`alloy.${DOMAIN}`)
+    - traefik.http.routers.alloy-lan.rule=Host(`alloy.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.alloy-lan.entrypoints=websecure
     - traefik.http.routers.alloy-lan.service=alloy
     - traefik.http.routers.alloy-lan.middlewares=crowdsec@file,authentik@file
@@ -39,7 +39,7 @@ services:
     - kuma.alloy.http.interval=60
     - 'kuma.alloy.http.tag_names=[{"name":"tag_monitoring"},{"name":"tag_logs"},{"name":"tag_metrics"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/grafana/alloy/main/docs/sources/assets/alloy_icon_orange.svg
-    - net.unraid.docker.webui=http://alloy.${DOMAIN}
+    - net.unraid.docker.webui=http://alloy.${DOMAIN:-azuleluna.xyz}
     networks:
     - monitoring_net
     deploy:

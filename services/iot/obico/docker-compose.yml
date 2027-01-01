@@ -4,18 +4,18 @@ services:
     container_name: octoprint
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=octoprint
     volumes:
-    - ${APPDATA_PATH}/octoprint:/octoprint
+    - ${APPDATA_PATH:-/mnt/user/appdata}/octoprint:/octoprint
     labels:
     - traefik.enable=true
     - traefik.docker.network=iot_net
-    - traefik.http.routers.octoprint.rule=Host(`octoprint.${DOMAIN}`)
+    - traefik.http.routers.octoprint.rule=Host(`octoprint.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.octoprint.entrypoints=web
-    - traefik.http.routers.octoprint-lan.rule=Host(`octoprint.${DOMAIN}`)
+    - traefik.http.routers.octoprint-lan.rule=Host(`octoprint.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.octoprint-lan.entrypoints=websecure
     - traefik.http.routers.octoprint-lan.service=octoprint
     - traefik.http.services.octoprint.loadbalancer.server.port=5000
@@ -24,7 +24,7 @@ services:
     - kuma.octoprint.http.interval=60
     - 'kuma.octoprint.http.tag_names=[{"name":"tag_iot"},{"name":"tag_3dprinting"}]'
     - net.unraid.docker.icon=https://octoprint.org/assets/img/logo.png
-    - net.unraid.docker.webui=http://octoprint.${DOMAIN}
+    - net.unraid.docker.webui=http://octoprint.${DOMAIN:-azuleluna.xyz}
     networks:
     - iot_net
     healthcheck:
@@ -55,7 +55,7 @@ services:
     # (asymmetrical UDP protocol); this prevents joining iot_net/traefik
     network_mode: host
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=ankerctl
@@ -68,9 +68,9 @@ services:
     - TIMELAPSE_CAPTURES_DIR=/captures
     - ANKERCTL_LOG_DIR=/logs
     volumes:
-    - ${APPDATA_PATH}/ankerctl:/home/ankerctl/.config/ankerctl
-    - ${APPDATA_PATH}/ankerctl/captures:/captures
-    - ${APPDATA_PATH}/ankerctl/logs:/logs
+    - ${APPDATA_PATH:-/mnt/user/appdata}/ankerctl:/home/ankerctl/.config/ankerctl
+    - ${APPDATA_PATH:-/mnt/user/appdata}/ankerctl/captures:/captures
+    - ${APPDATA_PATH:-/mnt/user/appdata}/ankerctl/logs:/logs
     labels:
     - kuma.ankerctl.http.name=AnkerMake
     - kuma.ankerctl.http.url=http://host.docker.internal:4470/api/health

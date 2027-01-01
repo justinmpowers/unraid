@@ -8,7 +8,7 @@ services:
     group_add:
     - '44'
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - DB_HOSTNAME=immich-postgres
     - DB_USERNAME=${IMMICH_DB_USER}
     - DB_PASSWORD=${IMMICH_DB_PASSWORD}
@@ -16,16 +16,16 @@ services:
     - REDIS_HOSTNAME=immich-redis
     - IMMICH_MACHINE_LEARNING_URL=http://immich-machine-learning:3003
     volumes:
-    - ${APPDATA_PATH}/immich/photos:/usr/src/app/upload
-    - ${APPDATA_PATH}/immich/libraries:/libraries
+    - ${APPDATA_PATH:-/mnt/user/appdata}/immich/photos:/usr/src/app/upload
+    - ${APPDATA_PATH:-/mnt/user/appdata}/immich/libraries:/libraries
     - /etc/localtime:/etc/localtime:ro
     labels:
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.immich.rule=Host(`immich.${DOMAIN}`)
+    - traefik.http.routers.immich.rule=Host(`immich.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.immich.entrypoints=web
     - traefik.http.routers.immich.middlewares=crowdsec@file
-    - traefik.http.routers.immich-lan.rule=Host(`immich.${DOMAIN}`)
+    - traefik.http.routers.immich-lan.rule=Host(`immich.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.immich-lan.entrypoints=websecure
     - traefik.http.routers.immich-lan.service=immich
     - traefik.http.routers.immich-lan.middlewares=crowdsec@file
@@ -36,7 +36,7 @@ services:
     - kuma.immich.keyword.interval=60
     - 'kuma.immich.keyword.tag_names=[{"name":"tag_media"},{"name":"tag_photos"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/immich-icon.png
-    - net.unraid.docker.webui=http://immich.${DOMAIN}
+    - net.unraid.docker.webui=http://immich.${DOMAIN:-azuleluna.xyz}
     deploy:
       resources:
         limits:
@@ -56,9 +56,9 @@ services:
     container_name: immich-ml
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     volumes:
-    - ${APPDATA_PATH}/immich/model-cache:/cache
+    - ${APPDATA_PATH:-/mnt/user/appdata}/immich/model-cache:/cache
     labels:
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/immich-icon.png
     deploy:
@@ -76,7 +76,7 @@ services:
     container_name: Immich_PostgreSQL
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=Immich_PostgreSQL
@@ -84,7 +84,7 @@ services:
     - POSTGRES_USER=${IMMICH_DB_USER}
     - POSTGRES_PASSWORD=${IMMICH_DB_PASSWORD}
     volumes:
-    - ${CACHE_PATH}/ImmichPostgres:/var/lib/postgresql
+    - ${CACHE_PATH:-/mnt/cache}/ImmichPostgres:/var/lib/postgresql
     deploy:
       resources:
         limits:
@@ -102,7 +102,7 @@ services:
     container_name: immich-redis
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=immich-redis
@@ -117,7 +117,7 @@ services:
     labels:
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/redis-icon.png
     volumes:
-    - ${CACHE_PATH}/immich/redis:/data
+    - ${CACHE_PATH:-/mnt/cache}/immich/redis:/data
     networks:
     - db_net
 networks:

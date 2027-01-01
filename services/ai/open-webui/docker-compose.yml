@@ -6,9 +6,9 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
-      - TZ=${TZ}
+      - TZ=${TZ:-America/New_York}
       - HOST_OS=Unraid
-      - HOST_HOSTNAME=${HOST_HOSTNAME}
+      - HOST_HOSTNAME=${HOST_HOSTNAME:-JP-Dell}
       - HOST_CONTAINERNAME=open-webui
       # Local models come from the generic Ollama service in this category.
       - OLLAMA_BASE_URL=http://ollama:11434
@@ -23,7 +23,7 @@ services:
     volumes:
       # SQLite DB + chat history on the SSD cache pool (direct path) — keep
       # databases off the array and out of the Mover's reach.
-      - ${CACHE_PATH}/open-webui:/app/backend/data
+      - ${CACHE_PATH:-/mnt/cache}/open-webui:/app/backend/data
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
       interval: 30s
@@ -33,10 +33,10 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=internal_net
-      - traefik.http.routers.open-webui.rule=Host(`chat.${DOMAIN}`)
+      - traefik.http.routers.open-webui.rule=Host(`chat.${DOMAIN:-azuleluna.xyz}`)
       - traefik.http.routers.open-webui.entrypoints=web
       - traefik.http.routers.open-webui.middlewares=crowdsec@file
-      - traefik.http.routers.open-webui-lan.rule=Host(`chat.${DOMAIN}`)
+      - traefik.http.routers.open-webui-lan.rule=Host(`chat.${DOMAIN:-azuleluna.xyz}`)
       - traefik.http.routers.open-webui-lan.entrypoints=websecure
       - traefik.http.routers.open-webui-lan.service=open-webui
       - traefik.http.routers.open-webui-lan.middlewares=crowdsec@file
@@ -46,7 +46,7 @@ services:
       - kuma.open_webui.http.interval=60
       - 'kuma.open_webui.http.tag_names=[{"name":"tag_ai"},{"name":"tag_chat"}]'
       - net.unraid.docker.icon=https://raw.githubusercontent.com/open-webui/open-webui/main/static/favicon.png
-      - net.unraid.docker.webui=http://chat.${DOMAIN}
+      - net.unraid.docker.webui=http://chat.${DOMAIN:-azuleluna.xyz}
     deploy:
       resources:
         limits:

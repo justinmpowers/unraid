@@ -6,11 +6,11 @@ services:
     command:
     - serve
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=ntfy
-    - NTFY_BASE_URL=https://ntfy.${DOMAIN}
+    - NTFY_BASE_URL=https://ntfy.${DOMAIN:-azuleluna.xyz}
     - NTFY_BEHIND_PROXY=true
     - NTFY_CACHE_FILE=/var/lib/ntfy/cache.db
     - NTFY_AUTH_FILE=/var/lib/ntfy/auth.db
@@ -19,7 +19,7 @@ services:
     - NTFY_ENABLE_LOGIN=true
     - NTFY_ATTACHMENT_CACHE_DIR=/var/lib/ntfy/attachments
     volumes:
-    - ${OBSERVABILITY_PATH}/ntfy:/var/lib/ntfy
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/ntfy:/var/lib/ntfy
     deploy:
       resources:
         limits:
@@ -39,10 +39,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=monitoring_net
-    - traefik.http.routers.ntfy.rule=Host(`ntfy.${DOMAIN}`)
+    - traefik.http.routers.ntfy.rule=Host(`ntfy.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.ntfy.entrypoints=web
     - traefik.http.routers.ntfy.middlewares=crowdsec@file
-    - traefik.http.routers.ntfy-lan.rule=Host(`ntfy.${DOMAIN}`)
+    - traefik.http.routers.ntfy-lan.rule=Host(`ntfy.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.ntfy-lan.entrypoints=websecure
     - traefik.http.routers.ntfy-lan.service=ntfy
     - traefik.http.routers.ntfy-lan.middlewares=crowdsec@file
@@ -53,7 +53,7 @@ services:
     - kuma.ntfy.http.interval=60
     - 'kuma.ntfy.http.tag_names=[{"name":"tag_monitoring"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/binwiederhier/ntfy/main/web/public/static/images/ntfy.png
-    - net.unraid.docker.webui=http://ntfy.${DOMAIN}
+    - net.unraid.docker.webui=http://ntfy.${DOMAIN:-azuleluna.xyz}
     networks:
     - monitoring_net
 networks:

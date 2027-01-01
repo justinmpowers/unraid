@@ -4,16 +4,16 @@ services:
     container_name: postgresql-authentik
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
-    - HOST_HOSTNAME=${HOST_HOSTNAME}
+    - HOST_HOSTNAME=${HOST_HOSTNAME:-JP-Dell}
     - HOST_CONTAINERNAME=postgresql-authentik
     - POSTGRES_DB=${AUTHENTIK_DB_NAME}
     - POSTGRES_USER=${AUTHENTIK_DB_USER}
     - POSTGRES_PASSWORD=${AUTHENTIK_DB_PASSWORD}
     - PGDATA=/var/lib/postgresql/18/main
     volumes:
-    - ${CACHE_PATH}/authentik/pg18:/var/lib/postgresql
+    - ${CACHE_PATH:-/mnt/cache}/authentik/pg18:/var/lib/postgresql
     networks:
     - db_net
     healthcheck:
@@ -37,9 +37,9 @@ services:
     container_name: redis-authentik
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
-    - HOST_HOSTNAME=${HOST_HOSTNAME}
+    - HOST_HOSTNAME=${HOST_HOSTNAME:-JP-Dell}
     - HOST_CONTAINERNAME=redis-authentik
     command: 'redis-server --requirepass ${REDIS_AUTHENTIK_PASSWORD} --dir /data --appendonly
       yes --appendfsync everysec --auto-aof-rewrite-percentage 100 --auto-aof-rewrite-min-size
@@ -47,7 +47,7 @@ services:
 
       '
     volumes:
-    - ${CACHE_PATH}/authentik/redis:/data
+    - ${CACHE_PATH:-/mnt/cache}/authentik/redis:/data
     networks:
     - db_net
     healthcheck:
@@ -76,12 +76,12 @@ services:
     privileged: true
     command: server
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
-    - HOST_HOSTNAME=${HOST_HOSTNAME}
+    - HOST_HOSTNAME=${HOST_HOSTNAME:-JP-Dell}
     - HOST_CONTAINERNAME=authentik
     - AUTHENTIK_SECRET_KEY=${AUTHENTIK_SECRET_KEY}
-    - AUTHENTIK_HOST=https://auth.${DOMAIN}
+    - AUTHENTIK_HOST=https://auth.${DOMAIN:-azuleluna.xyz}
     - AUTHENTIK_POSTGRESQL__HOST=authentik-postgres
     - AUTHENTIK_POSTGRESQL__NAME=${AUTHENTIK_DB_NAME}
     - AUTHENTIK_POSTGRESQL__USER=${AUTHENTIK_DB_USER}
@@ -102,15 +102,15 @@ services:
     - AUTHENTIK_DEFAULT_ERROR_REDIRECT=${AUTHENTIK_DEFAULT_ERROR_REDIRECT}
     - AUTHENTIK_ERROR_REPORTING__ENABLED=${AUTHENTIK_ERROR_REPORTING_ENABLED}
     volumes:
-    - ${APPDATA_PATH}/authentik/media:/media
-    - ${APPDATA_PATH}/authentik/templates:/templates
+    - ${APPDATA_PATH:-/mnt/user/appdata}/authentik/media:/media
+    - ${APPDATA_PATH:-/mnt/user/appdata}/authentik/templates:/templates
     labels:
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.authentik.rule=Host(`auth.${DOMAIN}`)
+    - traefik.http.routers.authentik.rule=Host(`auth.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.authentik.entrypoints=web
     - traefik.http.routers.authentik.middlewares=force-https-scheme@file,default-headers@file
-    - traefik.http.routers.authentik-lan.rule=Host(`auth.${DOMAIN}`)
+    - traefik.http.routers.authentik-lan.rule=Host(`auth.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.authentik-lan.entrypoints=websecure
     - traefik.http.routers.authentik-lan.service=authentik
     - traefik.http.routers.authentik-lan.middlewares=force-https-scheme@file,default-headers@file
@@ -120,7 +120,7 @@ services:
     - kuma.authentik.http.interval=60
     - 'kuma.authentik.http.tag_names=[{"name":"tag_security"},{"name":"tag_auth"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/authentik-icon.png
-    - net.unraid.docker.webui=https://auth.${DOMAIN}
+    - net.unraid.docker.webui=https://auth.${DOMAIN:-azuleluna.xyz}
     deploy:
       resources:
         limits:
@@ -151,12 +151,12 @@ services:
     restart: unless-stopped
     command: worker
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
-    - HOST_HOSTNAME=${HOST_HOSTNAME}
+    - HOST_HOSTNAME=${HOST_HOSTNAME:-JP-Dell}
     - HOST_CONTAINERNAME=authentik-worker
     - AUTHENTIK_SECRET_KEY=${AUTHENTIK_SECRET_KEY}
-    - AUTHENTIK_HOST=https://auth.${DOMAIN}
+    - AUTHENTIK_HOST=https://auth.${DOMAIN:-azuleluna.xyz}
     - AUTHENTIK_POSTGRESQL__HOST=authentik-postgres
     - AUTHENTIK_POSTGRESQL__NAME=${AUTHENTIK_DB_NAME}
     - AUTHENTIK_POSTGRESQL__USER=${AUTHENTIK_DB_USER}
@@ -177,10 +177,10 @@ services:
     - AUTHENTIK_DEFAULT_ERROR_REDIRECT=${AUTHENTIK_DEFAULT_ERROR_REDIRECT}
     - AUTHENTIK_ERROR_REPORTING__ENABLED=${AUTHENTIK_ERROR_REPORTING_ENABLED}
     volumes:
-    - ${APPDATA_PATH}/authentik/media:/media
-    - ${APPDATA_PATH}/authentik/templates:/templates
-    - ${APPDATA_PATH}/authentik/certs:/certs
-    - ${APPDATA_PATH}/authentik/backups:/backups
+    - ${APPDATA_PATH:-/mnt/user/appdata}/authentik/media:/media
+    - ${APPDATA_PATH:-/mnt/user/appdata}/authentik/templates:/templates
+    - ${APPDATA_PATH:-/mnt/user/appdata}/authentik/certs:/certs
+    - ${APPDATA_PATH:-/mnt/user/appdata}/authentik/backups:/backups
     labels:
     - kuma.authentik_worker.docker.name=Authentik Worker
     - kuma.authentik_worker.docker.docker_container=authentik-worker

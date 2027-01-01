@@ -4,7 +4,7 @@ services:
     container_name: Grafana
     restart: unless-stopped
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=Grafana
@@ -18,7 +18,7 @@ services:
     # "flag evaluation succeeded" lines every 10 min. Real errors from both still show.
     - GF_LOG_FILTERS=search-manifest-watcher:error plugins.update.checker:warn
     - GF_USERS_ALLOW_SIGN_UP=false
-    - GF_SERVER_ROOT_URL=https://grafana.${DOMAIN}
+    - GF_SERVER_ROOT_URL=https://grafana.${DOMAIN:-azuleluna.xyz}
     - GF_SECURITY_COOKIE_SECURE=true
     # Sign-in through Authentik (OAuth2 provider + application "grafana").
     - GF_AUTH_GENERIC_OAUTH_ENABLED=true
@@ -27,25 +27,25 @@ services:
     - GF_AUTH_GENERIC_OAUTH_CLIENT_ID=${GRAFANA_OAUTH_CLIENT_ID}
     - GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=${GRAFANA_OAUTH_CLIENT_SECRET}
     - GF_AUTH_GENERIC_OAUTH_SCOPES=openid email profile
-    - GF_AUTH_GENERIC_OAUTH_AUTH_URL=https://auth.${DOMAIN}/application/o/authorize/
-    - GF_AUTH_GENERIC_OAUTH_TOKEN_URL=https://auth.${DOMAIN}/application/o/token/
-    - GF_AUTH_GENERIC_OAUTH_API_URL=https://auth.${DOMAIN}/application/o/userinfo/
-    - GF_AUTH_GENERIC_OAUTH_SIGNOUT_REDIRECT_URL=https://auth.${DOMAIN}/application/o/grafana/end-session/
+    - GF_AUTH_GENERIC_OAUTH_AUTH_URL=https://auth.${DOMAIN:-azuleluna.xyz}/application/o/authorize/
+    - GF_AUTH_GENERIC_OAUTH_TOKEN_URL=https://auth.${DOMAIN:-azuleluna.xyz}/application/o/token/
+    - GF_AUTH_GENERIC_OAUTH_API_URL=https://auth.${DOMAIN:-azuleluna.xyz}/application/o/userinfo/
+    - GF_AUTH_GENERIC_OAUTH_SIGNOUT_REDIRECT_URL=https://auth.${DOMAIN:-azuleluna.xyz}/application/o/grafana/end-session/
     - GF_AUTH_GENERIC_OAUTH_AUTO_LOGIN=true
     - GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP=true
     - GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN=true
     - "GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH=contains(groups, 'Grafana Admins') && 'GrafanaAdmin' || contains(groups, 'Grafana Editors') && 'Editor' || 'Viewer'"
     volumes:
-    - ${OBSERVABILITY_PATH}/grafana:/var/lib/grafana
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/grafana:/var/lib/grafana
     # Copy provisioning/ from this folder to ${OBSERVABILITY_PATH}/grafana-provisioning/.
-    - ${OBSERVABILITY_PATH}/grafana-provisioning:/etc/grafana/provisioning:ro
+    - ${OBSERVABILITY_PATH:-/mnt/user/appdata/observability}/grafana-provisioning:/etc/grafana/provisioning:ro
     labels:
     - traefik.enable=true
     - traefik.docker.network=monitoring_net
-    - traefik.http.routers.grafana.rule=Host(`grafana.${DOMAIN}`)
+    - traefik.http.routers.grafana.rule=Host(`grafana.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.grafana.entrypoints=web
     - traefik.http.routers.grafana.middlewares=crowdsec@file
-    - traefik.http.routers.grafana-lan.rule=Host(`grafana.${DOMAIN}`)
+    - traefik.http.routers.grafana-lan.rule=Host(`grafana.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.grafana-lan.entrypoints=websecure
     - traefik.http.routers.grafana-lan.service=grafana
     - traefik.http.routers.grafana-lan.middlewares=crowdsec@file
@@ -56,11 +56,11 @@ services:
     - kuma.grafana.http.interval=60
     - 'kuma.grafana.http.tag_names=[{"name":"tag_monitoring"},{"name":"tag_visualization"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/grafana-icon.png
-    - net.unraid.docker.webui=http://grafana.${DOMAIN}
+    - net.unraid.docker.webui=http://grafana.${DOMAIN:-azuleluna.xyz}
     networks:
     - monitoring_net
     - db_net
-    user: ${PUID}:${PGID}
+    user: ${PUID:-99}:${PGID:-100}
     deploy:
       resources:
         limits:

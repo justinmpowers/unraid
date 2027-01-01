@@ -8,7 +8,7 @@ services:
     - --api.dashboard=true
     - --log.level=DEBUG
     environment:
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - CF_DNS_API_TOKEN=${CLOUDFLARE_DNS_API_TOKEN}
     - ACME_EMAIL=${ACME_EMAIL}
     - TRAEFIK_DASHBOARD_AUTH=${TRAEFIK_DASHBOARD_AUTH}
@@ -17,18 +17,18 @@ services:
     - 80:80
     - 443:443
     volumes:
-    - ${APPDATA_PATH}/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
-    - ${APPDATA_PATH}/traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
-    - ${APPDATA_PATH}/traefik/acme:/etc/traefik/acme
-    - ${APPDATA_PATH}/traefik/logs:/var/log/traefik
+    - ${APPDATA_PATH:-/mnt/user/appdata}/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+    - ${APPDATA_PATH:-/mnt/user/appdata}/traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+    - ${APPDATA_PATH:-/mnt/user/appdata}/traefik/acme:/etc/traefik/acme
+    - ${APPDATA_PATH:-/mnt/user/appdata}/traefik/logs:/var/log/traefik
     labels:
     - traefik.enable=true
     - traefik.docker.network=public_net
-    - traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN}`)
+    - traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.traefik.entrypoints=web
     - traefik.http.routers.traefik.service=api@internal
     - traefik.http.routers.traefik.middlewares=traefik-auth@file
-    - traefik.http.routers.traefik-lan.rule=Host(`traefik.${DOMAIN}`)
+    - traefik.http.routers.traefik-lan.rule=Host(`traefik.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.traefik-lan.entrypoints=websecure
     - traefik.http.routers.traefik-lan.service=api@internal
     - traefik.http.routers.traefik-lan.middlewares=traefik-auth@file
@@ -55,12 +55,12 @@ services:
     restart: always
     environment:
     - COLLECTIONS=crowdsecurity/traefik
-    - TZ=${TZ}
+    - TZ=${TZ:-America/New_York}
     - BOUNCER_TOKEN=${CROWDSEC_BOUNCER_TOKEN}
     volumes:
-    - ${APPDATA_PATH}/crowdsec/config:/etc/crowdsec
-    - ${APPDATA_PATH}/crowdsec/data:/var/lib/crowdsec/data
-    - ${APPDATA_PATH}/traefik/logs:/var/log/traefik:ro
+    - ${APPDATA_PATH:-/mnt/user/appdata}/crowdsec/config:/etc/crowdsec
+    - ${APPDATA_PATH:-/mnt/user/appdata}/crowdsec/data:/var/lib/crowdsec/data
+    - ${APPDATA_PATH:-/mnt/user/appdata}/traefik/logs:/var/log/traefik:ro
     ports:
     - 6060:6060
     networks:

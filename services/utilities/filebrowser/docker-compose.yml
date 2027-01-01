@@ -5,15 +5,15 @@ services:
     restart: unless-stopped
     privileged: true
     environment:
-    - TZ=${TZ}
-    - PUID=${PUID}
-    - PGID=${PGID}
+    - TZ=${TZ:-America/New_York}
+    - PUID=${PUID:-99}
+    - PGID=${PGID:-100}
     - HOST_OS=Unraid
     - HOST_HOSTNAME=JP-Dell
     - HOST_CONTAINERNAME=FileBrowser
     volumes:
     - /mnt/user/:/srv:rw
-    - ${APPDATA_PATH}/filebrowser/:/db/:rw
+    - ${APPDATA_PATH:-/mnt/user/appdata}/filebrowser/:/db/:rw
     deploy:
       resources:
         limits:
@@ -27,10 +27,10 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=internal_net
-    - traefik.http.routers.filebrowser.rule=Host(`filebrowser.${DOMAIN}`)
+    - traefik.http.routers.filebrowser.rule=Host(`filebrowser.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.filebrowser.entrypoints=web
     - traefik.http.routers.filebrowser.middlewares=crowdsec@file,authentik@file
-    - traefik.http.routers.filebrowser-lan.rule=Host(`filebrowser.${DOMAIN}`)
+    - traefik.http.routers.filebrowser-lan.rule=Host(`filebrowser.${DOMAIN:-azuleluna.xyz}`)
     - traefik.http.routers.filebrowser-lan.entrypoints=websecure
     - traefik.http.routers.filebrowser-lan.service=filebrowser
     - traefik.http.routers.filebrowser-lan.middlewares=crowdsec@file,authentik@file
@@ -41,7 +41,7 @@ services:
     - kuma.filebrowser.keyword.interval=60
     - 'kuma.filebrowser.keyword.tag_names=[{"name":"tag_utilities"},{"name":"tag_files"}]'
     - net.unraid.docker.icon=https://raw.githubusercontent.com/selfhosted/unRAID-CA-templates/master/templates/img/filebrowser-icon.png
-    - net.unraid.docker.webui=http://filebrowser.${DOMAIN}
+    - net.unraid.docker.webui=http://filebrowser.${DOMAIN:-azuleluna.xyz}
     healthcheck:
       test:
       - CMD-SHELL
