@@ -2,8 +2,13 @@
 
 This stack runs multiple MCP servers behind a single internal Nginx gateway.
 The gateway's endpoints require a bearer token and are intended for internal clients only.
-`mcp-nextcloud` is the exception: it is public, uses OAuth and does not go through
-the gateway. See [Nextcloud (OAuth, public)](#nextcloud-oauth-public).
+
+Two parts are public and use OAuth, so Claude on the web and phone can reach them:
+
+- `mcp-auth-proxy` publishes selected gateway servers. See
+  [Gateway servers over OAuth](#gateway-servers-over-oauth-public).
+- `mcp-nextcloud` does not go through the gateway. See
+  [Nextcloud (OAuth, public)](#nextcloud-oauth-public).
 
 ## Services
 
@@ -13,6 +18,8 @@ Core services (enabled by default):
 - mcp-github
 - mcp-postgres
 - mcp-fetch
+- mcp-grafana ([mcp-grafana](https://github.com/grafana/mcp-grafana), read-only)
+- mcp-auth-proxy ([mcp-auth-proxy](https://github.com/sigbit/mcp-auth-proxy))
 - mcp-nextcloud ([nextcloud-mcp-server](https://github.com/cbcoutinho/nextcloud-mcp-server))
 
 Optional services (enabled with profile `optional`):
@@ -47,6 +54,9 @@ Copy values from `.env.example` into your root `.env`:
 - `MCP_MODELS_PATH`
 - `MCP_GITHUB_TOKEN`
 - `MCP_POSTGRES_URL`
+- `MCP_OAUTH_CLIENT_ID`
+- `MCP_OAUTH_CLIENT_SECRET`
+- `MCP_GRAFANA_TOKEN`
 - `MCP_NEXTCLOUD_OIDC_CLIENT_ID`
 - `MCP_NEXTCLOUD_OIDC_CLIENT_SECRET`
 - `MCP_NEXTCLOUD_ENCRYPTION_KEY`
@@ -149,6 +159,7 @@ Examples:
 - `/github/mcp`
 - `/postgres/mcp`
 - `/fetch/mcp`
+- `/grafana/mcp`
 
 Postgres fanout endpoints (profile `postgres-all`):
 - `/postgres-manyfold/mcp`
@@ -169,6 +180,42 @@ All requests must include:
 ```text
 Authorization: Bearer <MCP_GATEWAY_TOKEN>
 ```
+
+## Gateway servers over OAuth (public)
+
+`mcp-auth-proxy` serves selected gateway servers at
+`https://mcp-oauth.${DOMAIN}/<service>/mcp`, signed in through Authentik. Today that
+is only `grafana`. Only members of the Authentik group `MCP Users` get in.
+
+Setup:
+
+1. In Authentik, create a group named exactly `MCP Users` and add yourself.
+2. Create an application with the slug `mcp` and an OAuth2/OpenID provider:
+   confidential client, redirect URI
+   `https://mcp-oauth.azuleluna.xyz/.auth/oidc/callback`, scopes `openid`, `email`
+   and `profile`. Its client ID and secret are `MCP_OAUTH_CLIENT_ID` and
+   `MCP_OAUTH_CLIENT_SECRET`.
+3. In Grafana, go to Administration > Users and access > Service accounts, add one
+   with the Viewer role and create a token for `MCP_GRAFANA_TOKEN`.
+4. Create the data folder. It holds the proxy's signing keys:
+
+   ```bash
+   mkdir -p /mnt/user/appdata/mcp/auth-proxy
+   chown 99:100 /mnt/user/appdata/mcp/auth-proxy
+   chmod 700 /mnt/user/appdata/mcp/auth-proxy
+   ```
+
+5. Copy `nginx/default.conf.template` into place again (see [Deploy](#deploy)), set
+   the variables in Portainer, redeploy, and restart `mcp-gateway`.
+6. Add `mcp-oauth.azuleluna.xyz` -> `http://traefik:80` to the Cloudflare Tunnel, and
+   the matching A and AAAA records on the UDM Pro.
+
+To publish another server, add its name to the port 8081 `location` in the nginx
+template. Loki logs can contain sensitive data, and anyone in `MCP Users` can read
+them through Grafana.
+
+To sign everyone out, delete the contents of the data folder and restart the
+container. Access tokens otherwise last 24 hours.
 
 ## Nextcloud (OAuth, public)
 
@@ -240,7 +287,10 @@ as `"Bearer "`. Verify with
 
 ## Security Notes
 
-- Keep the gateway on `internal_net` and off the `web` entrypoint.
+- Keep the gateway on `internal_net` and off the `web` entrypoint. Only
+  `mcp-auth-proxy` publishes it, through port 8081, which serves just the servers
+  named in that block of the nginx template. Never add filesystem, github,
+  postgres or docker there.
 - `mcp-nextcloud` is public. Any Nextcloud user can sign in to it, and by default
   Claude then has that user's full read/write access. Limit the OAuth client to
   a group in Nextcloud, and use `MCP_NEXTCLOUD_DISABLED_TOOLS` to remove tools.
