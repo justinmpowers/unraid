@@ -19,6 +19,7 @@ Core services (enabled by default):
 - mcp-postgres
 - mcp-fetch
 - mcp-grafana ([mcp-grafana](https://github.com/grafana/mcp-grafana), read-only)
+- mcp-unraid ([unraid-mcp](https://github.com/dinglebear-ai/unraid), LAN only)
 - mcp-auth-proxy ([mcp-auth-proxy](https://github.com/sigbit/mcp-auth-proxy))
 - mcp-nextcloud ([nextcloud-mcp-server](https://github.com/cbcoutinho/nextcloud-mcp-server))
 
@@ -57,11 +58,13 @@ Copy values from `.env.example` into your root `.env`:
 - `MCP_OAUTH_CLIENT_ID`
 - `MCP_OAUTH_CLIENT_SECRET`
 - `MCP_GRAFANA_TOKEN`
+- `MCP_UNRAID_API_KEY`
 - `MCP_NEXTCLOUD_OIDC_CLIENT_ID`
 - `MCP_NEXTCLOUD_OIDC_CLIENT_SECRET`
 - `MCP_NEXTCLOUD_ENCRYPTION_KEY`
 
 Optional core variables:
+- `MCP_UNRAID_API_URL` (default `http://host.docker.internal:4080/graphql`)
 - `MCP_NEXTCLOUD_DISABLED_TOOLS` (comma-separated tool names to remove)
 
 Optional profile variables:
@@ -160,6 +163,7 @@ Examples:
 - `/postgres/mcp`
 - `/fetch/mcp`
 - `/grafana/mcp`
+- `/unraid/mcp`
 
 Postgres fanout endpoints (profile `postgres-all`):
 - `/postgres-manyfold/mcp`
@@ -180,6 +184,26 @@ All requests must include:
 ```text
 Authorization: Bearer <MCP_GATEWAY_TOKEN>
 ```
+
+## Unraid
+
+`mcp-unraid` talks to the Unraid API on the host. It can do whatever its API key
+allows, so the key's role is the real access control:
+
+1. In the Unraid web GUI, go to Settings > Management Access > API Keys and create a
+   key with only the Viewer role. Set it as `MCP_UNRAID_API_KEY` in Portainer.
+2. Copy `nginx/default.conf.template` into place again (see [Deploy](#deploy)),
+   redeploy, and restart `mcp-gateway`.
+3. Add it to Claude Code:
+
+   ```bash
+   claude mcp add --transport http --scope user mcp-unraid \
+     https://mcp.azuleluna.xyz/unraid/mcp \
+     --header "Authorization: Bearer <MCP_GATEWAY_TOKEN>"
+   ```
+
+The tool still lists actions that change things; with a Viewer key, Unraid refuses
+them. If the container is unhealthy, the API key or `MCP_UNRAID_API_URL` is wrong.
 
 ## Gateway servers over OAuth (public)
 
@@ -290,10 +314,11 @@ as `"Bearer "`. Verify with
 - Keep the gateway on `internal_net` and off the `web` entrypoint. Only
   `mcp-auth-proxy` publishes it, through port 8081, which serves just the servers
   named in that block of the nginx template. Never add filesystem, github,
-  postgres or docker there.
+  postgres, docker or unraid there.
 - `mcp-nextcloud` is public. Any Nextcloud user can sign in to it, and by default
   Claude then has that user's full read/write access. Limit the OAuth client to
   a group in Nextcloud, and use `MCP_NEXTCLOUD_DISABLED_TOOLS` to remove tools.
-- Use read-only credentials where possible (GitHub token, Postgres user).
+- Use read-only credentials where possible (GitHub token, Postgres user,
+  Unraid API key).
 - Rotate `MCP_GATEWAY_TOKEN` periodically.
 - Keep optional services disabled unless needed.
