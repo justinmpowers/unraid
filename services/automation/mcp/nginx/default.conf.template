@@ -19,7 +19,7 @@ server {
     add_header Content-Type text/plain;
   }
 
-  location ~ ^/(filesystem|github|postgres|postgres-manyfold|postgres-authentik|postgres-tandoor|postgres-wikijs|postgres-nextcloud|postgres-j3d|fetch|grafana|sqlite|docker|playwright|search)/mcp$ {
+  location ~ ^/(filesystem|github|postgres|postgres-manyfold|postgres-authentik|postgres-tandoor|postgres-wikijs|postgres-nextcloud|postgres-j3d|fetch|grafana|unraid|sqlite|docker|playwright|search)/mcp$ {
     if ($http_authorization != "Bearer ${MCP_GATEWAY_TOKEN}") {
       return 401;
     }
@@ -41,7 +41,7 @@ server {
 
 # Port 8081 is what mcp-auth-proxy publishes to the internet over OAuth. Only the
 # servers named here are reachable that way. Do not add filesystem, github,
-# postgres or docker.
+# postgres, docker or unraid.
 server {
   listen 8081;
   server_name _;

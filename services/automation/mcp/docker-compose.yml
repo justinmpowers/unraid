@@ -35,6 +35,7 @@ services:
     - mcp-postgres
     - mcp-fetch
     - mcp-grafana
+    - mcp-unraid
     networks:
     - internal_net
     # No host port needed: Traefik reaches the gateway over internal_net.
@@ -408,6 +409,30 @@ services:
     networks:
     - internal_net
     - monitoring_net
+    security_opt:
+    - no-new-privileges:true
+
+  # The Unraid server itself: array, disks, shares, containers, VMs, notifications.
+  # What it can do is decided by the API key's role, so use a Viewer key: with
+  # more than that it can stop the array or delete containers. LAN only.
+  mcp-unraid:
+    image: ghcr.io/dinglebear-ai/unraid-mcp:2.11.0
+    container_name: mcp-unraid
+    restart: unless-stopped
+    environment:
+    # The web GUI's HTTP port; Traefik has 80 and 443. Plain HTTP stays on the host.
+    - UNRAID_API_URL=${MCP_UNRAID_API_URL:-http://host.docker.internal:4080/graphql}
+    - UNRAID_API_KEY=${MCP_UNRAID_API_KEY}
+    # The gateway passes the client's Authorization header through, so the same
+    # token is checked again here.
+    - UNRAID_MCP_BEARER_TOKEN=${MCP_GATEWAY_TOKEN}
+    - UNRAID_MCP_PORT=8000
+    extra_hosts:
+    - host.docker.internal:host-gateway
+    # The image's healthcheck also queries the Unraid API, so a wrong key or
+    # address shows up as unhealthy.
+    networks:
+    - internal_net
     security_opt:
     - no-new-privileges:true
 
